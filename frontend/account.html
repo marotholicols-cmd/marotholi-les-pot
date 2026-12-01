@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Account - Marotholi Les-Pot</title>
 <link rel="icon" href="icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -27,25 +27,30 @@ input::placeholder{color:#777}
 .tabs{display:flex;gap:8px;background:#111;padding:5px;border-radius:99px;border:1px solid #333}.tabs button{flex:1;padding:12px;border-radius:99px;border:0;background:transparent;color:#fff;font-weight:800;cursor:pointer}.tabs button.active{background:#d4ff3f;color:#000}
 .badge{display:inline-block;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:900;background:#d4ff3f;color:#000}
 .passwrap{position:relative}.passwrap button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:#222;color:#fff;border:1px solid #444;border-radius:99px;padding:7px 11px;font-size:12px;cursor:pointer}
-.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 0}
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65}.bottomnav a.active{color:#d4ff3f;opacity:1}
 .hint{font-size:12px;opacity:.6;margin-top:5px;line-height:1.4}
+.strength{height:4px;background:#333;border-radius:99px;margin-top:8px;overflow:hidden}
+.strength i{display:block;height:100%;width:0%;background:#ff6b6b;transition:width .3s}
+.strength-text{font-size:12px;opacity:.7;margin-top:4px}
+.check{font-size:12px;margin-top:5px}
+.check.ok{color:#d4ff3f}.check.bad{color:#ff6b6b}
 </style>
 </head>
 <body>
 <header>MAROTHOLI LES-POT<small>🐂 🌧️ Lesotho Music • 1G = M10 FIXED</small></header>
 <div class="wrap">
-<div class="card" id="statusCard"><h3>👤 My Account</h3><p class="small" id="statusText">Checking...</p><div id="loggedInBox" style="display:none"><p class="small" id="userInfo"></p><p class="small" id="userReal"></p><p><span class="badge" id="roleBadge"></span></p><p style="font-size:24px;font-weight:900;margin:10px 0" id="balText"></p><button class="btn2" onclick="location.href='wallet.html'">💰 Go to Wallet →</button><button class="btn2" onclick="location.href='upload.html'">⬆️ Upload Song →</button><button class="btn" onclick="doLogout()">Logout</button></div><button class="btn2" id="reloadBtn" style="display:none" onclick="location.reload()">🔄 Reload</button></div>
+<div class="card" id="statusCard"><h3>👤 My Account</h3><p class="small" id="statusText">Checking...</p><div id="loggedInBox" style="display:none"><p class="small" id="userInfo"></p><p class="small" id="userReal"></p><p><span class="badge" id="roleBadge"></span></p><p style="font-size:24px;font-weight:900;margin:10px 0" id="balText"></p><button class="btn2" onclick="location.href='wallet.html'">💰 Go to Wallet →</button><button class="btn2" onclick="location.href='upload.html'">⬆️ Upload Song →</button><button class="btn2" onclick="location.href='library.html'">📚 My Library →</button><button class="btn" onclick="doLogout()">Logout</button></div><button class="btn2" id="reloadBtn" style="display:none" onclick="location.reload()">🔄 Reload</button></div>
 <div class="card" id="authCard">
 <div class="tabs"><button id="tabLogin" class="active" onclick="switchTab('login')">Login</button><button id="tabSignup" onclick="switchTab('signup')">Sign Up</button></div>
-<div id="loginForm"><label>Email</label><input id="loginEmail" type="email" placeholder="you@gmail.com"><label>Password</label><div class="passwrap"><input id="loginPass" type="password" placeholder="Password"><button type="button" onclick="togglePass('loginPass',this)">Show</button></div><button class="btn" id="loginBtn" onclick="doLogin()">Login →</button><p class="small" style="text-align:center;margin-top:12px"><a href="#" onclick="doForgot();return false;" style="color:#d4ff3f">Forgot password?</a></p></div>
+<div id="loginForm"><label>Email</label><input id="loginEmail" type="email" placeholder="you@gmail.com" autocomplete="email"><label>Password</label><div class="passwrap"><input id="loginPass" type="password" placeholder="Password" autocomplete="current-password"><button type="button" onclick="togglePass('loginPass',this)">Show</button></div><button class="btn" id="loginBtn" onclick="doLogin()">Login →</button><p class="small" style="text-align:center;margin-top:12px"><a href="#" onclick="doForgot();return false;" style="color:#d4ff3f">Forgot password?</a></p><p class="small" style="text-align:center">No account? <a href="#" onclick="switchTab('signup');return false;" style="color:#d4ff3f;font-weight:800">Sign Up FREE</a></p></div>
 <div id="signupForm" style="display:none">
-<label>Real Full Name * — Must match EcoCash / PostBank / ID</label><input id="suRealName" placeholder="e.g. Ayomide [Your Surname]">
-<label>Stage Name / Artist Name *</label><input id="suName" placeholder="e.g. Flackobird1">
-<label>Phone Number * — EcoCash / WhatsApp</label><input id="suPhone" type="tel" placeholder="e.g. 62881234 or 0821234567"><p class="hint">Lesotho only: 5... / 6... (8 digits) or +266 • South Africa only: 06... / 07... / 08... (10 digits) or +27</p>
-<label>Email *</label><input id="suEmail" type="email" placeholder="you@gmail.com">
-<label>Password *</label><div class="passwrap"><input id="suPass" type="password" placeholder="Min 6 characters"><button type="button" onclick="togglePass('suPass',this)">Show</button></div>
-<label>Are you an Artist?</label><select id="suRole"><option value="fan">Fan - I buy & listen</option><option value="artist">Artist - I upload & sell</option></select>
+<label>Real Full Name * — Must match EcoCash / PostBank / ID</label><input id="suRealName" placeholder="e.g. Ayomide [Your Surname]" autocomplete="name">
+<label>Stage Name / Artist Name *</label><input id="suName" placeholder="e.g. Flackobird1" autocomplete="username" oninput="checkStageName()"><div class="check" id="stageCheck"></div>
+<label>Phone Number * — EcoCash / WhatsApp</label><input id="suPhone" type="tel" placeholder="e.g. 62881234 or 0821234567" autocomplete="tel" oninput="formatPhoneHint()"><p class="hint" id="phoneHint">Lesotho only: 5... / 6... (8 digits) or +266 • South Africa only: 06... / 07... / 08... (10 digits) or +27</p>
+<label>Email *</label><input id="suEmail" type="email" placeholder="you@gmail.com" autocomplete="email">
+<label>Password *</label><div class="passwrap"><input id="suPass" type="password" placeholder="Min 6 characters" autocomplete="new-password" oninput="checkStrength()"><button type="button" onclick="togglePass('suPass',this)">Show</button></div><div class="strength"><i id="strengthBar"></i></div><div class="strength-text" id="strengthText"></div>
+<label>Are you an Artist?</label><select id="suRole"><option value="fan">Fan - I buy &amp; listen</option><option value="artist">Artist - I upload &amp; sell</option></select>
 <button class="btn" id="signupBtn" onclick="doSignup()">Create Account →</button>
 <p class="small">⚠️ Use REAL name + REAL phone. Admin checks this before approving deposits / withdrawals. Fake names = no payout. By signing up you agree: No download, stream only. Preview 30 sec. Artist gets 63%.</p></div>
 <p class="msg" id="msg"></p></div>
@@ -53,43 +58,88 @@ input::placeholder{color:#777}
 <div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">💰<br>Wallet</a><a href="account.html" class="active">👤<br>Account</a></div>
 <script>
 let mode='login';
+let _stageTimer=null;
 function togglePass(id,btn){ const el=document.getElementById(id); if(el.type==='password'){el.type='text';btn.textContent='Hide';} else {el.type='password';btn.textContent='Show';} }
 function getClient(){ if(window.sb) return window.sb; if(typeof initSB==='function'){ try{ const c=initSB(); if(c) return c; }catch(e){} } return window.sb||null; }
 function switchTab(m){ mode=m; document.getElementById('tabLogin').classList.toggle('active',m==='login'); document.getElementById('tabSignup').classList.toggle('active',m==='signup'); document.getElementById('loginForm').style.display=m==='login'?'block':'none'; document.getElementById('signupForm').style.display=m==='signup'?'block':'none'; document.getElementById('msg').textContent=''; }
 function showMsg(t,ok){ const el=document.getElementById('msg'); el.textContent=t; el.className='msg '+(ok?'ok':'error'); }
 async function waitForSB(){ for(let i=0;i<10;i++){ const c=getClient(); if(c&&c.auth) return c; await new Promise(r=>setTimeout(r,500)); } return null; }
 function cleanPhone(p){ return String(p||'').replace(/[\s\-()]/g,''); }
+function formatPhoneHint(){
+  const raw=cleanPhone(document.getElementById('suPhone').value);
+  const hint=document.getElementById('phoneHint');
+  if(!raw){ hint.textContent='Lesotho only: 5... / 6... (8 digits) or +266 • South Africa only: 06... / 07... / 08... (10 digits) or +27'; return; }
+  if(/^[56]\d{7}$/.test(raw)) hint.textContent='✅ Lesotho: +266 '+raw;
+  else if(/^0[678]\d{8}$/.test(raw)) hint.textContent='✅ South Africa: +27 '+raw.slice(1);
+  else if(raw.startsWith('+266')) hint.textContent='✅ Lesotho: '+raw;
+  else if(raw.startsWith('+27')) hint.textContent='✅ South Africa: '+raw;
+  else hint.textContent='⚠️ Check number - Lesotho 8 digits (5/6...) or SA 10 digits (06/07/08...)';
+}
+function checkStrength(){
+  const p=document.getElementById('suPass').value||'';
+  const bar=document.getElementById('strengthBar'); const txt=document.getElementById('strengthText');
+  let score=0; if(p.length>=6) score++; if(p.length>=10) score++; if(/[A-Z]/.test(p) && /[a-z]/.test(p)) score++; if(/\d/.test(p)) score++; if(/[^A-Za-z0-9]/.test(p)) score++;
+  const pct=Math.min(100, score*20); const colors=['#ff6b6b','#ff9f43','#feca57','#d4ff3f','#2ed573'];
+  bar.style.width=pct+'%'; bar.style.background=colors[Math.min(4,score)]||'#ff6b6b';
+  txt.textContent = !p ? '' : score<=1 ? 'Weak - add numbers + capital' : score<=2 ? 'Okay - add longer password' : score<=3 ? 'Good' : 'Strong ✅';
+}
+function checkStageName(){
+  clearTimeout(_stageTimer);
+  const name=document.getElementById('suName').value.trim();
+  const el=document.getElementById('stageCheck');
+  if(name.length<2){ el.textContent=''; return; }
+  el.textContent='Checking...'; el.className='check';
+  _stageTimer=setTimeout(async function(){
+    try{
+      const c=await waitForSB(); if(!c) return;
+      // FIX ONLY: was .maybeSingle() - crashed if duplicate names exist. Now limit(1).
+      const {data}=await c.from('profiles').select('id').ilike('username', name).limit(1);
+      if(data && data.length){ el.textContent='❌ "'+name+'" is taken - try '+name+'_LS or '+name+'1'; el.className='check bad'; }
+      else { el.textContent='✅ "'+name+'" is available'; el.className='check ok'; }
+    }catch(e){ el.textContent=''; }
+  },600);
+}
 function isValidLS_SA_Phone(raw){
   const p = cleanPhone(raw);
   if(!p) return false;
   if(/^(\d)\1+$/.test(p.replace(/^\+/,'').replace(/^0+/,'').replace(/^266/,'').replace(/^27/,''))) return false;
-  // Lesotho: +266 + 8 digits starting 5 or 6
   if(p.startsWith('+266')){ const rest=p.slice(4); return /^[56]\d{7}$/.test(rest); }
   if(p.startsWith('266') && p.length===11){ const rest=p.slice(3); return /^[56]\d{7}$/.test(rest); }
-  // South Africa: +27 + 9 digits starting 6,7,8
   if(p.startsWith('+27')){ const rest=p.slice(3); return /^[678]\d{8}$/.test(rest); }
   if(p.startsWith('27') && p.length===11){ const rest=p.slice(2); return /^[678]\d{8}$/.test(rest); }
-  // Lesotho local: 8 digits starting 5 or 6
   if(/^[56]\d{7}$/.test(p)) return true;
-  // South Africa local: 10 digits starting 06,07,08
   if(/^0[678]\d{8}$/.test(p)) return true;
   return false;
+}
+function normalizePhone(raw){
+  let p=cleanPhone(raw);
+  if(/^[56]\d{7}$/.test(p)) return '+266'+p;
+  if(/^0[678]\d{8}$/.test(p)) return '+27'+p.slice(1);
+  if(p.startsWith('266') && p.length===11) return '+'+p;
+  if(p.startsWith('27') && p.length===11) return '+'+p;
+  return p;
 }
 async function checkLogin(){
   const c=await waitForSB();
   if(!c){ document.getElementById('statusText').textContent='Still connecting... check internet and reload'; document.getElementById('reloadBtn').style.display='block'; return; }
   let user=null;
   try{ user = (typeof getCurrentUser==='function') ? await getCurrentUser() : (await c.auth.getUser()).data?.user; }catch(e){}
-  if(!user){ document.getElementById('statusText').textContent='Not logged in - Login or Sign Up below'; return; }
+  if(!user){
+    document.getElementById('statusText').textContent='Not logged in - Login or Sign Up below';
+    const params=new URLSearchParams(location.search);
+    if(params.get('mode')==='signup' || params.get('tab')==='signup') switchTab('signup');
+    return;
+  }
   document.getElementById('statusText').textContent='Logged in ✅';
   document.getElementById('loggedInBox').style.display='block';
   document.getElementById('authCard').style.display='none';
   document.getElementById('userInfo').textContent=user.email;
   try{
-    const {data:prof}=await c.from('profiles').select('*').eq('id',user.id).single();
+    // FIX ONLY: was .single() - crashed if profile missing. Now maybeSingle.
+    const {data:prof}=await c.from('profiles').select('*').eq('id',user.id).maybeSingle();
     const role = prof?.role || 'fan';
     document.getElementById('roleBadge').textContent = role==='artist' ? '🎤 ARTIST' : role==='admin' ? '🛡️ ADMIN' : '🎧 FAN';
-    const bal = Number(prof?.grind_balance ?? prof?.balance_grind ?? 0);
+    const bal = Number(prof?.grind_balance ?? 0);
     document.getElementById('balText').textContent = bal.toFixed(2)+' G = M'+(bal*10).toFixed(2);
     const real = prof?.full_name || prof?.real_name || '';
     const stage = prof?.username || prof?.artist_name || '';
@@ -103,27 +153,40 @@ async function checkLogin(){
 async function doSignup(){
   const realName=document.getElementById('suRealName').value.trim();
   const name=document.getElementById('suName').value.trim();
-  const phone=cleanPhone(document.getElementById('suPhone').value.trim());
+  const phoneRaw=document.getElementById('suPhone').value.trim();
+  const phone=normalizePhone(phoneRaw);
   const email=document.getElementById('suEmail').value.trim().toLowerCase();
   const pass=document.getElementById('suPass').value;
   const role=document.getElementById('suRole').value;
   if(!realName || realName.split(' ').length < 2){ showMsg('Enter your REAL Full Name - First + Last, e.g. Ayomide [Your Surname]'); return; }
   if(!name || name.length < 2){ showMsg('Stage Name must be 2+ characters'); return; }
-  if(!isValidLS_SA_Phone(phone)){ showMsg('Enter a real Lesotho (5... / 6... / +266) or South Africa (06... / 07... / 08... / +27) number'); return; }
+  if(!isValidLS_SA_Phone(phoneRaw)){ showMsg('Enter a real Lesotho (5... / 6... / +266) or South Africa (06... / 07... / 08... / +27) number'); return; }
   if(!email || !email.includes('@')){ showMsg('Enter a valid email'); return; }
   if(!pass || pass.length<6){ showMsg('Password must be 6+ characters'); return; }
   const btn=document.getElementById('signupBtn'); btn.disabled=true; showMsg('Creating account...',true);
   const c=await waitForSB();
   if(!c){ showMsg('Still not connected. Check internet and reload.'); btn.disabled=false; return; }
   try{
-    const {data,error}=await c.auth.signUp({email,password:pass, options:{ data:{ username:name, full_name:realName, phone:phone, role:role } }});
-    if(error) throw error;
-    const user=data?.user;
-    if(user){
-      const row = {id:user.id, username:name, display_name:name, artist_name:name, full_name:realName, real_name:realName, phone:phone, email:email, role:role, grind_balance:0, balance_grind:0};
-      try{ const {error:pErr}=await c.from('profiles').upsert(row); if(pErr) console.log('Profile upsert:',pErr.message); }catch(e){ console.log(e.message); }
+    if(typeof signUpUser==='function'){
+      const r = await signUpUser({ email, password: pass, full_name: realName, username: name, display_name: name, phone, role });
+      if(r && r.error) throw r.error;
+      const user = r?.data?.user;
+      if(user){
+        try{ await c.from('profiles').update({ username: name, display_name: name, artist_name: name, full_name: realName, real_name: realName, phone: phone, email: email, role: role }).eq('id', user.id); }catch(e){ console.log(e.message); }
+      }
+    } else {
+      const {data,error}=await c.auth.signUp({email,password:pass, options:{ data:{ username:name, full_name:realName, phone:phone, role:role } }});
+      if(error) throw error;
+      const user=data?.user;
+      if(user){
+        const row = {id:user.id, username:name, display_name:name, artist_name:name, full_name:realName, real_name:realName, phone:phone, email:email, role:role, grind_balance:0};
+        try{ const {error:pErr}=await c.from('profiles').upsert(row); if(pErr) console.log('Profile upsert:',pErr.message); }catch(e){ console.log(e.message); }
+      }
+      if(data?.session){ showMsg('✅ Account created & logged in! Going Home...',true); setTimeout(()=>location.href='index.html',800); btn.disabled=false; return; }
+      else { showMsg('✅ Account created! Check your email ( + Spam ) to confirm, then Login here.',true); document.getElementById('loginEmail').value = email; setTimeout(()=>switchTab('login'),1200); btn.disabled=false; return; }
     }
-    if(data?.session){ showMsg('✅ Account created & logged in! Going Home...',true); setTimeout(()=>location.href='index.html',800); }
+    const {data: sess} = await c.auth.getSession();
+    if(sess?.session){ showMsg('✅ Account created & logged in! Going Home...',true); setTimeout(()=>location.href='index.html',800); }
     else { showMsg('✅ Account created! Check your email ( + Spam ) to confirm, then Login here.',true); document.getElementById('loginEmail').value = email; setTimeout(()=>switchTab('login'),1200); }
   }catch(e){
     let m=e.message||'Signup failed';
@@ -138,14 +201,23 @@ async function doLogin(){
   const btn=document.getElementById('loginBtn'); btn.disabled=true; showMsg('Logging in...',true);
   const c=await waitForSB(); if(!c){ showMsg('Still not connected. Reload.'); btn.disabled=false; return; }
   try{
-    const {data,error}=await c.auth.signInWithPassword({email,password:pass});
-    if(error) throw error;
-    try{
-      const u=data?.user;
-      if(u){ const {data:prof}=await c.from('profiles').select('id').eq('id',u.id).single(); if(!prof) await c.from('profiles').upsert({id:u.id,email:u.email,username:u.email.split('@')[0],full_name:u.email.split('@')[0],role:'fan',grind_balance:0,balance_grind:0}); }
-    }catch(e){}
+    if(typeof loginUser==='function'){
+      const r = await loginUser(email, pass);
+      if(r && r.error) throw r.error;
+    } else {
+      const {data,error}=await c.auth.signInWithPassword({email,password:pass});
+      if(error) throw error;
+      try{
+        const u=data?.user;
+        // FIX ONLY: was .single() - crashed if profile missing. Now maybeSingle.
+        if(u){ const {data:prof}=await c.from('profiles').select('id').eq('id',u.id).maybeSingle(); if(!prof) await c.from('profiles').upsert({id:u.id,email:u.email,username:u.email.split('@')[0],full_name:u.email.split('@')[0],role:'fan',grind_balance:0}); }
+      }catch(e){}
+    }
+    if(typeof clearUserCache==='function') clearUserCache();
     showMsg('✅ Logged in! Going Home...',true);
-    setTimeout(()=>location.href='index.html',700);
+    const params=new URLSearchParams(location.search);
+    const next=params.get('next') || 'index.html';
+    setTimeout(()=>location.href=next,700);
   }catch(e){
     let m=e.message||'Login failed';
     if(m.toLowerCase().includes('email not confirmed')) m='Email not confirmed yet. Check your email ( + Spam ) for confirm link, then Login again.';
@@ -163,6 +235,7 @@ async function doForgot(){
 async function doLogout(){
   const c=await waitForSB();
   try{ if(c) await c.auth.signOut(); }catch(e){}
+  if(typeof clearUserCache==='function') clearUserCache();
   try{ localStorage.removeItem('lespot_now_playing'); if(typeof stopPlayer==='function') stopPlayer(); }catch(e){}
   location.reload();
 }

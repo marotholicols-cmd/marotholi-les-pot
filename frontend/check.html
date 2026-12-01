@@ -23,7 +23,7 @@ pre{background:#111;border:1px solid #333;border-radius:12px;padding:12px;white-
 <body>
 <div class="wrap">
 <h1>🩺 LES-POT HEALTH CHECK</h1>
-<p class="small">Checks Frontend + Backend in one go. Green = Good. Red = Fix.</p>
+<p class="small">Checks Frontend + Backend in one go. Green = Good. Red = Fix. Yellow = Warning / Optional.</p>
 <div class="card"><h3>1. FRONTEND</h3><div id="front">Checking...</div></div>
 <div class="card"><h3>2. BACKEND - SUPABASE</h3><div id="back">Checking...</div></div>
 <div class="card"><h3>3. TABLES</h3><div id="tables">Checking...</div></div>
@@ -36,11 +36,11 @@ pre{background:#111;border:1px solid #333;border-radius:12px;padding:12px;white-
 <script>
 function log(m){ document.getElementById('log').textContent += m + "\n"; }
 function line(ok,msg){ return (ok?'<span class="ok">✅ ':'<span class="bad">❌ ')+msg+'</span><br>'; }
+function warnLine(msg){ return '<span class="warn">⚠️ '+msg+'</span><br>'; }
 function getSB(){ if(window.sb) return window.sb; if(typeof initSB==='function'){ try{return initSB();}catch(e){} } return window.sb||null; }
 
 async function runAll(){
   document.getElementById('log').textContent='Log:\n';
-  // 1 FRONTEND
   let f='';
   f+=line(typeof window!=='undefined','JS Running');
   f+=line(typeof initSB==='function' || !!window.sb,'app.js Loaded (initSB / sb)');
@@ -50,12 +50,10 @@ async function runAll(){
   f+=line(typeof getSongStreamUrl==='function','getSongStreamUrl Loaded');
   document.getElementById('front').innerHTML=f;
 
-  // 2 BACKEND
   const sb=getSB();
   if(!sb){ document.getElementById('back').innerHTML=line(false,'Supabase client NOT connected - check app.js URL/KEY'); log('No sb client'); return; }
   document.getElementById('back').innerHTML=line(true,'Supabase client connected');
 
-  // 3 TABLES
   let t='';
   try{
     const s=await sb.from('songs').select('id').limit(1);
@@ -84,12 +82,13 @@ async function runAll(){
   }catch(e){ t+=line(false,'withdrawals: '+e.message); }
   try{
     const e=await sb.from('eps').select('id').limit(1);
-    t+=line(!e.error,'eps: '+(e.error?e.error.message:'OK'));
-    if(e.error) log('eps error: '+e.error.message);
-  }catch(e){ t+=line(false,'eps: '+e.message); }
+    // FIX ONLY: eps is optional - was RED, now YELLOW warn if missing
+    if(e.error) t+=warnLine('eps: optional - '+e.error.message+' (OK if you don\'t use EPs)');
+    else t+=line(true,'eps: OK');
+    if(e.error) log('eps optional: '+e.error.message);
+  }catch(e){ t+=warnLine('eps: optional - '+e.message); }
   document.getElementById('tables').innerHTML=t;
 
-  // 4 STORAGE + SONG
   let st='';
   try{
     const {data:buckets,error}=await sb.storage.listBuckets();
@@ -100,13 +99,16 @@ async function runAll(){
       log('Buckets: '+names.join(', '));
       const songsB=buckets?.find(b=>b.name==='songs');
       const coversB=buckets?.find(b=>b.name==='covers');
-      if(songsB && !songsB.public) st+=line(false,'songs bucket must be PUBLIC');
-      if(coversB && !coversB.public) st+=line(false,'covers bucket must be PUBLIC');
+      // FIX ONLY: PRIVATE is OK because app uses signed URLs. Was RED, now YELLOW warn.
+      if(songsB && !songsB.public) st+=warnLine('songs bucket is PRIVATE - OK, app uses signed URLs. Only a problem if Stream URL below fails.');
+      if(coversB && !coversB.public) st+=warnLine('covers bucket is PRIVATE - OK, app uses signed URLs.');
+      if(!songsB) st+=line(false,'songs bucket MISSING - create it in Supabase Storage');
+      if(!coversB) st+=warnLine('covers bucket missing - covers will fall back to icon.svg');
     }
   }catch(e){ st+=line(false,'Buckets: '+e.message); }
   try{
     const {data:songs}=await sb.from('songs').select('id,title,audio_path,audio_url,cover_path,cover_url').order('created_at',{ascending:false}).limit(1);
-    if(!songs?.length) st+=line(false,'No songs in DB to test - upload one');
+    if(!songs?.length) st+=warnLine('No songs in DB to test - upload one');
     else{
       const s=songs[0];
       st+=line(true,'Latest song: '+s.title);
@@ -122,7 +124,6 @@ async function runAll(){
   }catch(e){ st+=line(false,'Song test: '+e.message); }
   document.getElementById('storage').innerHTML=st;
 
-  // 5 LOGIN
   try{
     const user=await getCurrentUser();
     if(user) document.getElementById('login').innerHTML=line(true,'Logged in as: '+user.email+'<br>')+line(true,'User ID: '+user.id);

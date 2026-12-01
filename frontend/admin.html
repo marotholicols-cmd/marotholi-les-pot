@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Admin - Marotholi Les-Pot</title>
 <link rel="icon" href="icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <style>
+*{box-sizing:border-box}
 body{background:#0f0f0f;color:#fff;font-family:system-ui,-apple-system,sans-serif;margin:0;padding-bottom:110px}
 header{background:#d4ff3f;color:#000;padding:14px;text-align:center;font-weight:900;font-size:18px}
 header small{display:block;font-size:12px;font-weight:700;opacity:.7}
@@ -29,10 +30,10 @@ input{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1p
 .item{border-bottom:1px solid #333;padding:10px 0}
 .item:last-child{border-bottom:0}
 .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 0}
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65;line-height:1.3}
 .bottomnav a.active{color:#d4ff3f;opacity:1}
-.paybox{background:#222;border:1px solid #d4ff3f;border-radius:12px;padding:10px;margin-top:8px;font-size:14px;font-weight:800;color:#d4ff3f}
+.paybox{background:#222;border:1px solid #d4ff3f;border-radius:12px;padding:10px;margin-top:8px;font-size:14px;font-weight:800;color:#d4ff3f;word-break:break-all}
 .filterRow{display:flex;gap:6px;margin-top:10px}.filterRow button{flex:1;padding:9px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;cursor:pointer;font-size:12px}.filterRow button.active{background:#d4ff3f;color:#000}
 .realbox{background:#111;border:1px solid #444;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;line-height:1.6}
 </style>
@@ -53,6 +54,7 @@ let currentTab = 'deposits';
 let filterMode = 'pending';
 let cache = [];
 let userMap = {};
+let _processing = new Set();
 function switchTab(t){
   currentTab = t;
   document.getElementById('tabDep').className = t==='deposits' ? 'active' : '';
@@ -63,6 +65,15 @@ function switchTab(t){
 }
 function setFilter(f){ filterMode=f; document.getElementById('fPending').className = f==='pending'?'active':''; document.getElementById('fAll').className = f==='all'?'active':''; renderList(); }
 function refreshAll(){ loadStats(); loadList(); }
+function copyText(txt, label){
+  try{ navigator.clipboard.writeText(String(txt||'')); alert('Copied: '+(label||txt)); }catch(e){ prompt('Copy:', txt); }
+}
+async function logAdminAction(action, targetId, amountG, note){
+  try{
+    const user = await getCurrentUser(); if(!user) return;
+    await window.sb.from('admin_actions').insert({ admin_id: user.id, action: action, target_id: String(targetId||''), amount_grind: Number(amountG||0), note: String(note||'') });
+  }catch(e){ /* table may not exist - never break admin */ }
+}
 async function checkAdmin(){
   const user = await getCurrentUser();
   if(!user){ document.getElementById('deniedCard').style.display = 'block'; return false; }
@@ -74,10 +85,12 @@ async function checkAdmin(){
 }
 async function loadStats(){
   try{
-    const {data: deps} = await window.sb.from('deposits').select('id').eq('status', 'pending');
-    const {data: wds} = await window.sb.from('withdrawals').select('id').eq('status', 'pending');
+    const {data: deps} = await window.sb.from('deposits').select('amount_grind,amount_maloti,amount').eq('status', 'pending');
+    const {data: wds} = await window.sb.from('withdrawals').select('amount_grind,amount_maloti,amount').eq('status', 'pending');
     const {data: songs} = await window.sb.from('songs').select('id');
-    document.getElementById('stats').innerHTML = "Pending Deposits: <b style='color:#d4ff3f'>" + (deps||[]).length + "</b> • Pending Withdrawals: <b style='color:#d4ff3f'>" + (wds||[]).length + "</b> • Total Songs: <b>" + (songs||[]).length + "</b>";
+    const depTotal = (deps||[]).reduce(function(a,d){ return a+getAmt(d); },0);
+    const wdTotal = (wds||[]).reduce(function(a,d){ return a+getAmt(d); },0);
+    document.getElementById('stats').innerHTML = "Pending Deposits: <b style='color:#d4ff3f'>" + (deps||[]).length + " • " + depTotal.toFixed(2) + " G = M" + grindToMaloti(depTotal) + "</b><br>Pending Withdrawals: <b style='color:#d4ff3f'>" + (wds||[]).length + " • " + wdTotal.toFixed(2) + " G = M" + grindToMaloti(wdTotal) + "</b><br>Total Songs: <b>" + (songs||[]).length + "</b>";
   }catch(e){ document.getElementById('stats').textContent = 'Could not load stats: ' + e.message; }
 }
 function getUserLabel(uid){
@@ -87,13 +100,14 @@ function getUserLabel(uid){
   const stage = u.username || u.artist_name || u.display_name || '';
   const phone = u.phone || '⚠️ NO PHONE';
   const email = u.email || '';
-  const bal = Number(u.grind_balance ?? u.balance_grind ?? 0);
-  return "<div class='realbox'>🧑 <b>REAL NAME:</b> " + escHtml(real) + "<br>🎤 <b>STAGE:</b> " + escHtml(stage) + " • 🛡️ Role: " + escHtml(u.role||'fan') + "<br>📞 <b>PHONE:</b> " + escHtml(phone) + "<br>📧 <b>EMAIL:</b> " + escHtml(email) + "<br>💰 <b>BALANCE:</b> " + bal.toFixed(2) + " G = M" + grindToMaloti(bal) + "</div>";
+  const bal = Number(u.grind_balance ?? 0);
+  const safePhone = String(phone).replace(/'/g,"");
+  return "<div class='realbox'>🧑 <b>REAL NAME:</b> " + escHtml(real) + "<br>🎤 <b>STAGE:</b> " + escHtml(stage) + " • 🛡️ Role: " + escHtml(u.role||'fan') + "<br>📞 <b>PHONE:</b> " + escHtml(phone) + " <button class='btn2' onclick=\"copyText('"+safePhone+"','Phone')\">📋 Copy Phone</button><br>📧 <b>EMAIL:</b> " + escHtml(email) + "<br>💰 <b>BALANCE:</b> " + bal.toFixed(2) + " G = M" + grindToMaloti(bal) + "</div>";
 }
 async function preloadUsers(ids){
   const uniq = [...new Set((ids||[]).filter(Boolean))];
   if(!uniq.length) return;
-  try{ const {data} = await window.sb.from('profiles').select('id,username,display_name,artist_name,full_name,real_name,phone,email,role,grind_balance,balance_grind').in('id', uniq); (data||[]).forEach(p=>userMap[p.id]=p); }catch(e){}
+  try{ const {data} = await window.sb.from('profiles').select('id,username,display_name,artist_name,full_name,real_name,phone,email,role,grind_balance').in('id', uniq); (data||[]).forEach(p=>userMap[p.id]=p); }catch(e){}
 }
 function getAmt(d){ return Number(d.amount_grind ?? d.grinds ?? (d.amount_maloti ? d.amount_maloti/10 : 0) ?? d.amount/10 ?? 0); }
 async function viewProof(proofPath, proofUrl){
@@ -138,72 +152,96 @@ function renderList(){
       const g = getAmt(d); const uid = d.user_id||d.fan_id||'';
       const proofPath = (d.proof_path || '').replace(/'/g, ''); const proofUrl = (d.proof_url || '').replace(/'/g, '');
       const proofBtn = (proofPath || proofUrl) ? "<button class='btn2' onclick=\"viewProof('" + proofPath + "','" + proofUrl + "')\">📸 View Proof</button>" : "<span class='small'>No proof - check Ref</span>";
-      return "<div class='item'><b>" + g.toFixed(2) + " G = M" + grindToMaloti(g) + "</b> • " + escHtml(d.method||'') + " • <span style='color:" + col + "'>" + escHtml(d.status||'pending') + "</span><br><span class='small'>Ref: <b>" + escHtml(d.reference||'') + "</b> • Sender: " + escHtml(d.sender_info||d.sender_name||'') + " • " + new Date(d.created_at).toLocaleString() + "</span>" + getUserLabel(uid) + "<div class='row'>" + proofBtn + "</div><p class='small' style='color:#ffb020'>⚠️ CHECK: Does EcoCash / PostBank sender name match REAL NAME above? If NO → Reject.</p>" + (String(d.status||'').toLowerCase() === 'pending' ? "<div class='row'><button class='btnApprove' onclick=\"approveDeposit('" + d.id + "','" + uid + "'," + g + ", this)\">✅ Approve + Add Grinds</button><button class='btnReject' onclick=\"rejectDeposit('" + d.id + "', this)\">❌ Reject</button></div>" : "") + "</div>";
+      const safeRef = String(d.reference||'').replace(/'/g,"");
+      return "<div class='item'><b>" + g.toFixed(2) + " G = M" + grindToMaloti(g) + "</b> • " + escHtml(d.method||'') + " • <span style='color:" + col + "'>" + escHtml(d.status||'pending') + "</span><br><span class='small'>Ref: <b>" + escHtml(d.reference||'') + "</b> <button class='btn2' onclick=\"copyText('"+safeRef+"','Ref')\">📋 Copy Ref</button> • Sender: " + escHtml(d.sender_info||d.sender_name||'') + " • " + new Date(d.created_at).toLocaleString() + "</span>" + getUserLabel(uid) + "<div class='row'>" + proofBtn + "</div><p class='small' style='color:#ffb020'>⚠️ CHECK: Does EcoCash / PostBank sender name match REAL NAME above? If NO → Reject.</p>" + (String(d.status||'').toLowerCase() === 'pending' ? "<div class='row'><button class='btnApprove' onclick=\"approveDeposit('" + d.id + "','" + uid + "'," + g + ", this)\">✅ Approve + Add Grinds</button><button class='btnReject' onclick=\"rejectDeposit('" + d.id + "', this)\">❌ Reject</button></div>" : "") + "</div>";
     }).join('');
   } else if(currentTab==='withdrawals'){
     list.innerHTML = items.map(function(w){
       const col = String(w.status||'').toLowerCase() === 'approved' ? '#d4ff3f' : String(w.status||'').toLowerCase() === 'rejected' ? '#ff6b6b' : '#ffb020';
       const g = getAmt(w); const uid = w.user_id||w.fan_id||'';
       const payTo = w.receive_details || w.details || w.account_details || w.payment_details || ((w.method||'') + ' - ' + (w.account||w.account_number||'') + ' - ' + (w.full_name||''));
-      return "<div class='item'><b>" + g.toFixed(2) + " G = M" + grindToMaloti(g) + "</b> • " + escHtml(w.method||w.receive_method||'') + " • <span style='color:" + col + "'>" + escHtml(w.status||'pending') + "</span><br><span class='small'>Account: " + escHtml(w.account || w.account_number || '') + " • Name: " + escHtml(w.full_name||'') + (w.bank_name ? " • Bank: " + escHtml(w.bank_name) : "") + " • " + new Date(w.created_at).toLocaleString() + "</span>" + getUserLabel(uid) + "<div class='paybox'>💸 PAY TO: " + escHtml(payTo) + "</div><p class='small' style='color:#ffb020'>⚠️ CHECK: Pay to the REAL NAME / PHONE above. EcoCash + PostBank both shown here.</p>" + (String(w.status||'').toLowerCase() === 'pending' ? "<div class='row'><button class='btnApprove' onclick=\"approveWithdraw('" + w.id + "','" + uid + "'," + g + ", this)\">✅ Approve - I Paid User</button><button class='btnReject' onclick=\"rejectWithdraw('" + w.id + "','" + uid + "'," + g + ", this)\">❌ Reject + Refund</button></div>" : "") + "</div>";
+      const safePay = String(payTo).replace(/'/g,"").replace(/\n/g," ");
+      return "<div class='item'><b>" + g.toFixed(2) + " G = M" + grindToMaloti(g) + "</b> • " + escHtml(w.method||w.receive_method||'') + " • <span style='color:" + col + "'>" + escHtml(w.status||'pending') + "</span><br><span class='small'>Account: " + escHtml(w.account || w.account_number || '') + " • Name: " + escHtml(w.full_name||'') + (w.bank_name ? " • Bank: " + escHtml(w.bank_name) : "") + " • " + new Date(w.created_at).toLocaleString() + "</span>" + getUserLabel(uid) + "<div class='paybox'>💸 PAY TO: " + escHtml(payTo) + "<br><button class='btn2' style='margin-top:8px' onclick=\"copyText('"+safePay+"','Pay To')\">📋 Copy Pay To</button></div><p class='small' style='color:#ffb020'>⚠️ CHECK: Pay to the REAL NAME / PHONE above. EcoCash + PostBank both shown here.</p>" + (String(w.status||'').toLowerCase() === 'pending' ? "<div class='row'><button class='btnApprove' onclick=\"approveWithdraw('" + w.id + "','" + uid + "'," + g + ", this)\">✅ Approve - I Paid User</button><button class='btnReject' onclick=\"rejectWithdraw('" + w.id + "','" + uid + "'," + g + ", this)\">❌ Reject + Refund</button></div>" : "") + "</div>";
     }).join('');
   } else {
     list.innerHTML = items.map(function(s){
       const uid = s.user_id||s.artist_id||'';
-      return "<div class='item'><b>" + escHtml(s.title||'Untitled') + "</b> • " + escHtml(s.artist_name||'') + " • " + formatPrice(s.price_grind ?? s.price ?? 0) + " • " + escHtml(s.status||'') + "<br><span class='small'>Preview " + Math.floor(Number(s.preview_start||0)/60) + ":" + String(Math.floor(Number(s.preview_start||0)%60)).padStart(2,'0') + " • ID: " + String(s.id).slice(0,8) + "</span>" + getUserLabel(uid) + "<div class='row'><button class='btn2' onclick=\"deleteSong('" + s.id + "')\">🗑️ Delete Song</button></div></div>";
+      const safeId = String(s.id).replace(/'/g,"");
+      return "<div class='item'><b>" + escHtml(s.title||'Untitled') + "</b> • " + escHtml(s.artist_name||'') + " • " + formatPrice(s.price_grind ?? s.price ?? 0) + " • " + escHtml(s.status||'') + "<br><span class='small'>Preview " + Math.floor(Number(s.preview_start||0)/60) + ":" + String(Math.floor(Number(s.preview_start||0)%60)).padStart(2,'0') + " • ID: " + String(s.id).slice(0,8) + "</span>" + getUserLabel(uid) + "<div class='row'><button class='btn2' onclick=\"previewAdminSong('"+safeId+"')\">▶ Preview 30s</button><button class='btn2' onclick=\"deleteSong('" + s.id + "')\">🗑️ Delete Song</button></div></div>";
     }).join('');
   }
 }
+async function previewAdminSong(id){
+  const s = cache.find(function(x){ return String(x.id)===String(id); });
+  if(!s){ alert('Song not found'); return; }
+  const raw = s.audio_path||s.audio_url||'';
+  const url = await getSongStreamUrl(raw,3600);
+  if(!url){ alert('No audio file'); return; }
+  const range = getPreviewRange(s.preview_start);
+  playWithPlayer(url, s, range.start, range.end, false);
+}
 async function addToBalance(userId, delta){
-  const {data: prof} = await window.sb.from('profiles').select('grind_balance,balance_grind').eq('id', userId).single();
-  const cur = Number(prof?.grind_balance ?? prof?.balance_grind ?? 0);
+  const {data: prof} = await window.sb.from('profiles').select('grind_balance').eq('id', userId).single();
+  const cur = Number(prof?.grind_balance ?? 0);
   const nb = Math.max(0, cur + delta);
-  let r = await window.sb.from('profiles').update({grind_balance: nb, balance_grind: nb}).eq('id', userId);
-  if(r.error){ let r2 = await window.sb.from('profiles').update({grind_balance: nb}).eq('id', userId); if(r2.error) throw r2.error; }
+  const r = await window.sb.from('profiles').update({grind_balance: nb}).eq('id', userId);
+  if(r.error) throw r.error;
   return nb;
 }
 async function approveDeposit(id, userId, amountG, btn){
+  if(_processing.has(id)) return;
   if(!confirm('Approve? CHECK REAL NAME matches EcoCash / PostBank sender first.\n\nThis will ADD ' + Number(amountG).toFixed(2) + ' G to user balance.')) return;
-  if(btn) btn.disabled = true;
+  _processing.add(id); if(btn) btn.disabled = true;
   try{
     const {data: locked, error: lockErr} = await window.sb.from('deposits').update({status: 'approved'}).eq('id', id).eq('status', 'pending').select('id');
     if(lockErr) throw lockErr;
     if(!locked || !locked.length){ alert('Already processed - NOT adding again.'); loadStats(); loadList(); return; }
     await addToBalance(userId, Number(amountG));
+    await logAdminAction('approve_deposit', id, amountG, 'Deposit '+id+' user '+userId);
     alert('✅ Approved! Grinds added.');
   }catch(e){ alert('❌ Approve failed: ' + e.message); }
+  finally{ _processing.delete(id); }
   loadStats(); loadList();
 }
 async function rejectDeposit(id, btn){
+  if(_processing.has(id)) return;
   if(!confirm('Reject? User will NOT get Grinds.')) return;
-  if(btn) btn.disabled = true;
+  _processing.add(id); if(btn) btn.disabled = true;
   try{
     const {data: locked} = await window.sb.from('deposits').update({status: 'rejected'}).eq('id', id).eq('status', 'pending').select('id');
     if(!locked || !locked.length){ alert('Already processed.'); loadStats(); loadList(); return; }
+    await logAdminAction('reject_deposit', id, 0, 'Rejected deposit');
     alert('Rejected.');
   }catch(e){ alert('❌ Reject failed: ' + e.message); }
+  finally{ _processing.delete(id); }
   loadStats(); loadList();
 }
 async function approveWithdraw(id, userId, amountG, btn){
+  if(_processing.has(id)) return;
   if(!confirm('Approve withdrawal ' + Number(amountG).toFixed(2) + ' G = M' + grindToMaloti(amountG) + '?\n\nBalance was ALREADY deducted.\n\nClick OK ONLY AFTER you sent money to REAL NAME / PHONE above.')) return;
-  if(btn) btn.disabled = true;
+  _processing.add(id); if(btn) btn.disabled = true;
   try{
     const {data: locked, error} = await window.sb.from('withdrawals').update({status: 'approved'}).eq('id', id).eq('status', 'pending').select('id');
     if(error) throw error;
     if(!locked || !locked.length){ alert('Already processed.'); loadStats(); loadList(); return; }
+    await logAdminAction('approve_withdrawal', id, amountG, 'Paid withdrawal');
     alert('✅ Approved! You must have sent money to user.');
   }catch(e){ alert('❌ Approve failed: ' + e.message); }
+  finally{ _processing.delete(id); }
   loadStats(); loadList();
 }
 async function rejectWithdraw(id, userId, amountG, btn){
+  if(_processing.has(id)) return;
   if(!confirm('Reject? This will REFUND ' + Number(amountG).toFixed(2) + ' G back to user.')) return;
-  if(btn) btn.disabled = true;
+  _processing.add(id); if(btn) btn.disabled = true;
   try{
     const {data: locked} = await window.sb.from('withdrawals').update({status: 'rejected'}).eq('id', id).eq('status', 'pending').select('id');
     if(!locked || !locked.length){ alert('Already processed - NOT refunding again.'); loadStats(); loadList(); return; }
     await addToBalance(userId, Number(amountG));
+    await logAdminAction('reject_withdrawal_refund', id, amountG, 'Refunded withdrawal');
     alert('✅ Rejected + Refunded ' + Number(amountG).toFixed(2) + ' G.');
   }catch(e){ alert('❌ Reject failed: ' + e.message); }
+  finally{ _processing.delete(id); }
   loadStats(); loadList();
 }
 async function deleteSong(id){
@@ -214,6 +252,7 @@ async function deleteSong(id){
     if(song?.cover_path) await window.sb.storage.from('covers').remove([song.cover_path]);
     await window.sb.from('songs').delete().eq('id', id);
     try{ const hidden = JSON.parse(localStorage.getItem('lespot_removed_songs')||'[]'); if(!hidden.includes(id)) hidden.push(id); localStorage.setItem('lespot_removed_songs', JSON.stringify(hidden)); }catch(e){}
+    await logAdminAction('delete_song', id, 0, 'Deleted song');
     alert('Deleted.');
   }catch(e){ alert('❌ Delete failed: ' + e.message); }
   loadList();

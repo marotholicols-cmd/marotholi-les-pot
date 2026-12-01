@@ -2,11 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Login - Marotholi Les-Pot</title>
 <link rel="icon" href="icon.svg">
-<meta http-equiv="refresh" content="0; url=account.html">
-<script>location.replace('account.html');</script>
+<script>
+  // Forward ALL query params: ?mode=signup, ?next=, ?song= - don't lose them
+  (function(){
+    var q = location.search || '';
+    var h = location.hash || '';
+    var target = 'account.html' + q + h;
+    try{ location.replace(target); }catch(e){ location.href = target; }
+  })();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=account.html"></noscript>
 <style>
 body{background:#0f0f0f;color:#fff;font-family:system-ui,sans-serif;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center}
 .box{background:#1e1e1e;border:1px solid #333;border-radius:20px;padding:28px 24px;max-width:340px;width:90%}
@@ -19,7 +27,11 @@ a{color:#d4ff3f;font-weight:800}
 <div class="box">
 <h1>MAROTHOLI LES-POT</h1>
 <p>Going to Account...</p>
-<p><a href="account.html">Tap here if it doesn't open</a></p>
+<p><a id="manualLink" href="account.html">Tap here if it doesn't open</a></p>
 </div>
+<script>
+  // Fix manual link too - keep query
+  try{ document.getElementById('manualLink').href = 'account.html' + (location.search||'') + (location.hash||''); }catch(e){}
+</script>
 </body>
 </html>

@@ -1,22 +1,39 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DEBUG LesPot</title>
+<link rel="icon" href="icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>body{background:#000;color:#fff;font-family:system-ui;padding:20px} .box{background:#222;padding:15px;border-radius:12px;white-space:pre-wrap} .ok{color:#2ecc71} .err{color:#ff5252}</style>
+<script src="app.js"></script>
+<style>body{background:#000;color:#fff;font-family:system-ui;padding:20px} .box{background:#222;padding:15px;border-radius:12px;white-space:pre-wrap;line-height:1.6} .ok{color:#2ecc71} .err{color:#ff5252} .warn{color:#ffcc00} button{background:#d4ff3f;color:#000;border:0;padding:12px 18px;border-radius:99px;font-weight:900;cursor:pointer;margin-top:12px}</style>
 </head><body>
 <h2>LesPot DEBUG</h2>
 <div id="out" class="box">Testing...</div>
+<button onclick="run()">🔄 Run Again</button>
+<button onclick="location.href='health.html'" style="background:#222;color:#fff;border:1px solid #444">→ Full Health Check</button>
 <script>
 async function run(){
   const out = document.getElementById('out');
+  out.innerHTML = 'Testing...';
   try{
-    if(typeof window.supabase === 'undefined'){ out.innerHTML='<span class=err>FAIL: supabase-js CDN did NOT load. Check internet / script tag.</span>'; return; }
-    const sb = window.supabase.createClient("https://mmkxiniybctmgoozaecp.supabase.co", "sb_publishable_wWhjXCZ4JWfGlCIG95kzPg_WXqzfVDP");
-    out.textContent = 'Supabase client created... testing profiles table...';
-    const {data, error} = await sb.from('profiles').select('id').limit(1);
-    if(error){ out.innerHTML='<span class=err>CONNECTED BUT TABLE ERROR:\n'+error.message+'\n\nCode: '+error.code+'</span>'; }
-    else{ out.innerHTML='<span class=ok>✅ SUPABASE IS WORKING!\nGot profiles table OK.\n\nSo crash is NOT Supabase, it is your app.js / index.html</span>'; }
-  }catch(e){ out.innerHTML='<span class=err>JS CRASH: '+e.message+'</span>'; }
+    if(typeof window.supabase === 'undefined'){ out.innerHTML='<span class="err">FAIL Step 1: supabase-js CDN did NOT load. Check internet / script tag.</span>'; return; }
+    out.innerHTML += '\n✅ Step 1: CDN loaded';
+    if(typeof initSB !== 'function' && !window.sb){ out.innerHTML='<span class="err">\nFAIL Step 2: app.js did NOT load. Check app.js file exists + no syntax error.</span>'; return; }
+    out.innerHTML += '\n✅ Step 2: app.js loaded';
+    const sb = (window.sb) ? window.sb : initSB();
+    if(!sb){ out.innerHTML+='<span class="err">\nFAIL Step 3: Supabase client NOT created - check URL/KEY in app.js</span>'; return; }
+    out.innerHTML += '\n✅ Step 3: Supabase client created';
+    // Test tables one by one - tell EXACTLY which breaks
+    const tables = ['profiles','songs','purchases','deposits','withdrawals'];
+    for(const t of tables){
+      const r = await sb.from(t).select('id').limit(1);
+      if(r.error) out.innerHTML += '\n<span class="err">❌ Table '+t+': '+r.error.message+' (Code: '+r.error.code+')</span>';
+      else out.innerHTML += '\n<span class="ok">✅ Table '+t+': OK</span>';
+    }
+    // Auth check
+    try{ const u = await getCurrentUser(); out.innerHTML += u ? '\n<span class="ok">✅ Auth: Logged in as '+u.email+'</span>' : '\n<span class="warn">⚠️ Auth: Working, but you are logged out - go to Account > Login</span>'; }
+    catch(e){ out.innerHTML += '\n<span class="err">❌ Auth: '+e.message+'</span>'; }
+    out.innerHTML += '\n\n<span class="ok">DONE - If all ✅, crash is NOT Supabase, it is index.html / player.js cache. Clear site data once.</span>';
+  }catch(e){ out.innerHTML='<span class="err">JS CRASH: '+e.message+'</span>'; }
 }
 run();
 </script></body></html>

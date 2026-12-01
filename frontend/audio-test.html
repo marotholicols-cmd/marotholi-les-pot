@@ -1,22 +1,65 @@
-<!DOCTYPE html><html><body style="background:#111;color:#fff;font-family:sans-serif;padding:20px">
-<h3>Audio Test</h3><div id="out">Loading...</div>
-<audio id="a" controls style="width:100%;margin-top:20px"></audio>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio Test - Marotholi Les-Pot - ADMIN ONLY</title>
+<link rel="icon" href="icon.svg">
+<style>body{background:#111;color:#fff;font-family:sans-serif;padding:14px;margin:0}button{background:#d4ff3f;color:#000;border:0;padding:10px 14px;border-radius:99px;font-weight:900;cursor:pointer;margin:4px 4px 4px 0}button.dark{background:#222;color:#fff;border:1px solid #444}.song{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.5}.ok{color:#d4ff3f}.err{color:#ff6b6b}.warn{color:#ffb020}a{color:#d4ff3f}</style>
+</head><body style="background:#111;color:#fff;font-family:sans-serif;padding:14px">
+<h3>🔧 Audio Test - ADMIN ONLY</h3><p style="font-size:13px;opacity:.7">Do NOT share this link. Tests every song: DB path → Signed URL → Real file loads?</p>
+<button onclick="runTest()">🔄 Test All Songs</button>
+<button class="dark" onclick="location.href='index.html'">← Back Home</button>
+<div id="out" style="margin-top:12px">Tap Test All...</div>
+<audio id="a" controls style="width:100%;margin-top:12px"></audio>
+<div id="playerInfo" style="font-size:13px;margin-top:8px;opacity:.8"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
-async function t(){
+async function runTest(){
   const out=document.getElementById('out');
-  const {data,error}=await window.sb.from('songs').select('*').eq('status','published').limit(3);
-  if(error){ out.textContent='DB Error: '+error.message; return; }
-  out.innerHTML = data.map(s=>'<p><b>'+s.title+'</b><br>audio_path: '+(s.audio_path||'EMPTY')+'<br>preview_start: '+(s.preview_start||0)+'<br>duration: '+(s.duration_seconds||s.duration||'?')+'</p>').join('<hr>');
-  if(!data.length) return;
-  const s=data[0];
-  const url=await getSongStreamUrl(s.audio_path,3600);
-  out.innerHTML+='<p><b>Stream URL:</b><br>'+url+'</p>';
-  const a=document.getElementById('a');
-  a.src=url;
-  a.onloadedmetadata=function(){ out.innerHTML+='<p>✅ File loaded! Duration: '+a.duration.toFixed(1)+'s - Tap play on player above</p>'; };
-  a.onerror=function(){ out.innerHTML+='<p>❌ FILE FAILED TO LOAD - File missing or empty in Storage</p>'; };
+  out.innerHTML='Loading songs...';
+  try{
+    const client = window.sb || (typeof initSB==='function' ? initSB() : null);
+    if(!client){ out.innerHTML='<span class="err">❌ Supabase not connected - check app.js keys</span>'; return; }
+    const {data,error}=await client.from('songs').select('*').order('created_at',{ascending:false}).limit(50);
+    if(error){ out.textContent='DB Error: '+error.message; return; }
+    if(!data || !data.length){ out.innerHTML='No songs in DB.'; return; }
+    out.innerHTML='<p><b>'+data.length+' songs found</b> - Tap Play on each to test real file:</p>' + data.map(function(s){
+      const hasAudio = !!(s.audio_path||s.audio_url);
+      const hasCover = !!(s.cover_path||s.cover_url);
+      return '<div class="song"><b>'+escHtml(s.title||'No title')+'</b> • '+escHtml(s.artist_name||'')+' • '+Number(s.price_grind||0).toFixed(2)+'G • Status: '+escHtml(s.status||'null')+'<br>'
+        + 'audio_path: '+(hasAudio?escHtml(s.audio_path||s.audio_url):'<span class="err">EMPTY ❌ - Upload failed, re-upload</span>')+'<br>'
+        + 'cover: '+(hasCover?escHtml(s.cover_path||s.cover_url):'<span class="warn">No cover - will show icon.svg</span>')+'<br>'
+        + 'preview_start: '+(s.preview_start||0)+'s • duration: '+(s.duration_seconds||s.duration||'?')+'s<br>'
+        + '<button onclick="testOne(\''+s.id+'\')">▶ Test This Song</button>'
+        + '<button class="dark" onclick="testPreviewOne(\''+s.id+'\')">▶ Test Preview 30s</button></div>';
+    }).join('');
+    window._testSongs=data;
+  }catch(e){ out.innerHTML='<span class="err">❌ '+escHtml(e.message)+'</span>'; }
 }
-t();
+async function testOne(id){
+  const s=(window._testSongs||[]).find(function(x){ return String(x.id)===String(id); });
+  if(!s) return;
+  const info=document.getElementById('playerInfo');
+  info.innerHTML='Testing: <b>'+escHtml(s.title)+'</b>...';
+  const raw=s.audio_path||s.audio_url||'';
+  if(!raw){ info.innerHTML='<span class="err">❌ No audio_path - file never uploaded</span>'; return; }
+  try{
+    const url=await getSongStreamUrl(raw,3600);
+    info.innerHTML='Stream URL: <span style="word-break:break-all">'+escHtml(url||'EMPTY')+'</span><br>Loading file...';
+    const a=document.getElementById('a');
+    a.src=url;
+    a.onloadedmetadata=function(){ info.innerHTML+='<br><span class="ok">✅ File loaded! Duration: '+a.duration.toFixed(1)+'s - Tap play above</span>'; };
+    a.onerror=function(){ info.innerHTML+='<br><span class="err">❌ FILE FAILED TO LOAD - File missing in Storage bucket "songs" OR path wrong: '+escHtml(raw)+'</span>'; };
+  }catch(e){ info.innerHTML='<span class="err">❌ Signed URL failed: '+escHtml(e.message)+'</span>'; }
+}
+async function testPreviewOne(id){
+  const s=(window._testSongs||[]).find(function(x){ return String(x.id)===String(id); });
+  if(!s) return;
+  await testOne(id);
+  const a=document.getElementById('a');
+  const start=Number(s.preview_start||0);
+  a.currentTime=start;
+  a.play().catch(function(){});
+  a.ontimeupdate=function(){ if(a.currentTime>=start+30) a.pause(); };
+  document.getElementById('playerInfo').innerHTML+='<br>▶ Preview: '+start+'s - '+(start+30)+'s';
+}
+runTest();
 </script></body></html>
