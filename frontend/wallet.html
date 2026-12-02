@@ -31,15 +31,16 @@ label{display:block;font-size:13px;opacity:.8;margin:12px 0 4px}
 </style>
 </head>
 <body>
-<header>MAROTHOLI LES-POT<small>📚 My Music • 1 Grind = M10 = 1 Song</small></header>
+<header>MAROTHOLI LES-POT<small>📚 My Music • 1G = M10 • Songs from M5.00</small></header>
 <div class="wrap">
 <div class="card"><h3>📚 My Music</h3><p class="small">No wallet. No balance. You pay per song, you get that song. Your bought songs live in Library.</p><div class="pendingBox" id="pendingBox"></div><button class="btn" onclick="location.href='library.html'">📚 Go to My Library</button><button class="btn2" onclick="location.href='index.html'">🎵 Buy More Songs</button><button class="btn2" onclick="loadWallet()">🔄 Refresh</button></div>
-<div class="card"><h3>🎤 My Artist Earnings (63%)</h3><p class="small" id="earnings">Loading...</p><p class="small">You get 63% of every sale. Platform 23%. Fees 14%. 1 Grind = M10 = Price of 1 Song.</p><button class="btn2" id="payoutBtn" style="display:none" onclick="requestPayout()">💸 Request Artist Payout</button><p class="small" id="payoutInfo"></p></div>
+<div class="card"><h3>🎤 My Artist Earnings (63%)</h3><p class="small" id="earnings">Loading...</p><p class="small" id="earningsBreak"></p><p class="small">You get 63% of every sale. Platform 23%. Fees 14%. 1G = M10 • 0.5G = M5.00 • 20G = M200.</p><button class="btn2" id="payoutBtn" style="display:none" onclick="location.href='withdraw.html'">💸 Request Artist Payout →</button><p class="small" id="payoutInfo"></p></div>
 <div class="card"><h3>📋 My Purchases</h3><div id="purchases"><p class="small">Loading...</p></div></div>
 </div>
 <div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html" class="active">📚<br>My Music</a><a href="account.html">👤<br>Account</a></div>
 <script>
 let _myEarningsM = 0;
+let _myAvailableM = 0;
 function statusBadge(status){
   const s = String(status || 'pending').toLowerCase();
   const cls = s === 'approved' ? 'approved' : (s === 'rejected' || s === 'declined' ? 'rejected' : 'pending');
@@ -47,17 +48,6 @@ function statusBadge(status){
 }
 function fmtDate(d){
   try{ return new Date(d).toLocaleDateString('en-LS', {day:'numeric', month:'short'}); }catch(e){ return ''; }
-}
-async function requestPayout(){
-  const user = await getCurrentUser();
-  if(!user) return;
-  if(_myEarningsM < 35){ alert('You need M35 to request payout. You have M'+_myEarningsM.toFixed(2)); return; }
-  const method = prompt('How should we pay you? EcoCash number or Bank:');
-  if(!method) return;
-  const {error} = await window.sb.from('withdrawals').insert({user_id:user.id, fan_id:user.id, amount_grind: _myEarningsM/10, amount_maloti: _myEarningsM, method: method, status:'pending', type:'artist_payout'});
-  if(error){ alert('Payout request failed: '+error.message); return; }
-  alert('✅ Payout request sent for M'+_myEarningsM.toFixed(2)+'. Paid on Friday after Admin checks sales.');
-  loadWallet();
 }
 async function loadWallet(){
   const user = await getCurrentUser();
@@ -84,16 +74,38 @@ async function loadWallet(){
     }
     const myCutM = totalSalesM * 0.63;
     _myEarningsM = myCutM;
-    document.getElementById('earnings').innerHTML = "Sold: " + count + " songs • Total sales: M" + totalSalesM.toFixed(2) + "<br>Your 63% ALL-TIME: <b style='color:#d4ff3f'>M" + myCutM.toFixed(2) + "</b><br><span style='opacity:.7'>Artists only. Fans cannot withdraw. Payout when you reach M35, paid Friday.</span>";
-    if(count>0 && myCutM>=35){ document.getElementById('payoutBtn').style.display='block'; document.getElementById('payoutInfo').textContent='You can request payout now.'; }
-    else if(count>0){ document.getElementById('payoutInfo').textContent='Need M35 to request payout. Keep grinding.'; }
+    // FIXED: subtract Paid + Pending - was showing ALL-TIME as available
+    let paidM=0, pendingM=0;
+    try{
+      const {data: w} = await window.sb.from('withdrawals').select('*').eq('user_id', user.id);
+      (w||[]).forEach(function(x){
+        const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
+        const st = String(x.status||'').toLowerCase();
+        if(st==='approved') paidM+=amt;
+        if(st==='pending') pendingM+=amt;
+      });
+      const {data: w2} = await window.sb.from('withdrawals').select('*').eq('fan_id', user.id);
+      (w2||[]).forEach(function(x){
+        if((w||[]).some(function(y){ return String(y.id)===String(x.id); })) return;
+        const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
+        const st = String(x.status||'').toLowerCase();
+        if(st==='approved') paidM+=amt;
+        if(st==='pending') pendingM+=amt;
+      });
+    }catch(e){}
+    _myAvailableM = Math.max(0, myCutM - paidM - pendingM);
+    document.getElementById('earnings').innerHTML = "Sold: " + count + " songs • Total sales: M" + totalSalesM.toFixed(2) + "<br>Your 63% ALL-TIME: <b>M" + myCutM.toFixed(2) + "</b><br><b style='color:#d4ff3f'>Available NOW: M" + _myAvailableM.toFixed(2) + "</b><br><span style='opacity:.7'>Artists only. Fans cannot withdraw. Payout when you reach M35, paid Friday.</span>";
+    document.getElementById('earningsBreak').innerHTML = "Already paid: <b>M"+paidM.toFixed(2)+"</b> • Pending payout: <b>M"+pendingM.toFixed(2)+"</b> • Available: <b style='color:#d4ff3f'>M"+_myAvailableM.toFixed(2)+"</b>";
+    if(count>0 && _myAvailableM>=35){ document.getElementById('payoutBtn').style.display='block'; document.getElementById('payoutInfo').textContent='You can request payout now - M'+_myAvailableM.toFixed(2)+' available.'; }
+    else if(count>0){ document.getElementById('payoutInfo').textContent='Need M35 AVAILABLE to request payout. Keep grinding.'; }
+    else { document.getElementById('payoutInfo').textContent='Upload a song and get sales first.'; }
   }catch(e){
     document.getElementById('earnings').textContent = "Could not load earnings: " + e.message;
   }
   try{
     const {data: purs, error} = await window.sb.from('purchases').select('*, songs(title)').eq('fan_id', user.id).order('created_at',{ascending:false}).limit(10);
     if(error) throw error;
-    document.getElementById('purchases').innerHTML = !purs || !purs.length ? "<p class='small'>No purchases yet. Buy a song on Home.</p>" : purs.map(function(p){ const g = Number(p.price_grind ?? p.price ?? 0); return "<div style='border-bottom:1px solid #333;padding:6px 0'><b>" + escHtml(p.songs?.title||p.song_title||'Song') + "</b> • M" + (g*10).toFixed(2) + " (1 Grind) • " + statusBadge(p.status||'pending') + " <span class='small'>" + fmtDate(p.created_at) + "</span>" + (p.order_id ? " • <span class='small'>"+escHtml(p.order_id)+"</span>" : "") + "</div>"; }).join('');
+    document.getElementById('purchases').innerHTML = !purs || !purs.length ? "<p class='small'>No purchases yet. Buy a song on Home.</p>" : purs.map(function(p){ const g = Number(p.price_grind ?? p.price ?? 0); return "<div style='border-bottom:1px solid #333;padding:6px 0'><b>" + escHtml(p.songs?.title||p.song_title||'Song') + "</b> • M" + (g*10).toFixed(2) + " ("+g.toFixed(2)+"G) • " + statusBadge(p.status||'pending') + " <span class='small'>" + fmtDate(p.created_at) + "</span>" + (p.order_id ? " • <span class='small'>"+escHtml(p.order_id)+"</span>" : "") + "</div>"; }).join('');
     const pend = (purs||[]).filter(function(p){ return String(p.status||'').toLowerCase()==='pending'; });
     const pb = document.getElementById('pendingBox');
     if(pend.length){ pb.style.display='block'; pb.innerHTML="⏳ <b>"+pend.length+" song(s) waiting for approval.</b> Admin checks your EcoCash Transaction ID. Don't pay again for same song."; }
