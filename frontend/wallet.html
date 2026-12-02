@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wallet - Marotholi Les-Pot</title>
+<title>My Music - Marotholi Les-Pot</title>
 <link rel="icon" href="icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
@@ -31,16 +31,15 @@ label{display:block;font-size:13px;opacity:.8;margin:12px 0 4px}
 </style>
 </head>
 <body>
-<header>MAROTHOLI LES-POT<small>💰 Wallet • 1G = M10</small></header>
+<header>MAROTHOLI LES-POT<small>📚 My Music • 1 Grind = M10 = 1 Song</small></header>
 <div class="wrap">
-<div class="card"><h3>💰 My Grinds</h3><p class="big" id="bal">Loading...</p><p class="small" id="balM"></p><p class="small" id="pendingInfo"></p><div class="pendingBox" id="pendingBox"></div><button class="btn" onclick="location.href='deposit.html'">＋ Deposit Grinds</button><button class="btn2" onclick="location.href='withdraw.html'">Withdraw Royalties (Min 3.5G)</button><button class="btn2" onclick="loadWallet()">🔄 Refresh</button></div>
-<div class="card"><h3>🎤 My Artist Earnings (63%)</h3><p class="small" id="earnings">Loading...</p><p class="small">You get 63% of every sale. Platform 23%. Fees 14%.</p></div>
-<div class="card"><h3>📋 Recent Deposits</h3><div id="deposits"><p class="small">Loading...</p></div></div>
-<div class="card"><h3>📋 Recent Withdrawals</h3><div id="withdrawals"><p class="small">Loading...</p></div></div>
+<div class="card"><h3>📚 My Music</h3><p class="small">No wallet. No balance. You pay per song, you get that song. Your bought songs live in Library.</p><div class="pendingBox" id="pendingBox"></div><button class="btn" onclick="location.href='library.html'">📚 Go to My Library</button><button class="btn2" onclick="location.href='index.html'">🎵 Buy More Songs</button><button class="btn2" onclick="loadWallet()">🔄 Refresh</button></div>
+<div class="card"><h3>🎤 My Artist Earnings (63%)</h3><p class="small" id="earnings">Loading...</p><p class="small">You get 63% of every sale. Platform 23%. Fees 14%. 1 Grind = M10 = Price of 1 Song.</p><button class="btn2" id="payoutBtn" style="display:none" onclick="requestPayout()">💸 Request Artist Payout</button><p class="small" id="payoutInfo"></p></div>
 <div class="card"><h3>📋 My Purchases</h3><div id="purchases"><p class="small">Loading...</p></div></div>
 </div>
-<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html" class="active">💰<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
+<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html" class="active">📚<br>My Music</a><a href="account.html">👤<br>Account</a></div>
 <script>
+let _myEarningsM = 0;
 function statusBadge(status){
   const s = String(status || 'pending').toLowerCase();
   const cls = s === 'approved' ? 'approved' : (s === 'rejected' || s === 'declined' ? 'rejected' : 'pending');
@@ -49,37 +48,23 @@ function statusBadge(status){
 function fmtDate(d){
   try{ return new Date(d).toLocaleDateString('en-LS', {day:'numeric', month:'short'}); }catch(e){ return ''; }
 }
-function getAmt(obj){
-  if(obj.amount_grind != null) return Number(obj.amount_grind||0);
-  if(obj.price_grind != null && obj.amount_maloti == null) return Number(obj.price_grind||0);
-  if(obj.amount_maloti != null) return Number(obj.amount_maloti||0)/10;
-  if(obj.amount != null) return Number(obj.amount||0)/10;
-  return Number(obj.grind||0);
+async function requestPayout(){
+  const user = await getCurrentUser();
+  if(!user) return;
+  if(_myEarningsM < 35){ alert('You need M35 to request payout. You have M'+_myEarningsM.toFixed(2)); return; }
+  const method = prompt('How should we pay you? EcoCash number or Bank:');
+  if(!method) return;
+  const {error} = await window.sb.from('withdrawals').insert({user_id:user.id, fan_id:user.id, amount_grind: _myEarningsM/10, amount_maloti: _myEarningsM, method: method, status:'pending', type:'artist_payout'});
+  if(error){ alert('Payout request failed: '+error.message); return; }
+  alert('✅ Payout request sent for M'+_myEarningsM.toFixed(2)+'. Paid on Friday after Admin checks sales.');
+  loadWallet();
 }
 async function loadWallet(){
   const user = await getCurrentUser();
   if(!user){
-    document.getElementById('bal').textContent = 'Login needed';
     document.getElementById('earnings').textContent = 'Login to see earnings.';
-    document.getElementById('deposits').innerHTML = "<p class='small'>Login to see deposits.</p>";
-    document.getElementById('withdrawals').innerHTML = "<p class='small'>Login to see withdrawals.</p>";
     document.getElementById('purchases').innerHTML = "<p class='small'>Login to see purchases.</p>";
     return;
-  }
-  try{
-    let bal = 0;
-    if(typeof getMyBalance==='function'){ bal = await getMyBalance(user.id); }
-    else {
-      // FIX ONLY: was .single() - crashed if profile missing. Now maybeSingle.
-      const {data:prof, error} = await window.sb.from('profiles').select('grind_balance').eq('id', user.id).maybeSingle();
-      if(error) throw error;
-      bal = Number(prof?.grind_balance ?? 0);
-    }
-    document.getElementById('bal').textContent = bal.toFixed(2) + " G";
-    document.getElementById('balM').textContent = "= M" + grindToMaloti(bal) + " • 1G = M10 FIXED • Available to spend / withdraw NOW";
-  }catch(e){
-    document.getElementById('bal').textContent = 'Error';
-    document.getElementById('balM').textContent = e.message;
   }
   try{
     let ids = [];
@@ -91,57 +76,28 @@ async function loadWallet(){
       const r2 = await window.sb.from('songs').select('id').eq('artist_id', user.id);
       (r2.data||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); });
     }catch(e){}
-    let totalSales = 0, count = 0;
+    let totalSalesM = 0, count = 0;
     if(ids.length){
       const {data:p, error} = await window.sb.from('purchases').select('price_grind,price').in('song_id', ids).eq('status','approved');
       if(error) throw error;
-      (p||[]).forEach(function(x){ totalSales += Number(x.price_grind ?? x.price ?? 0); count++; });
+      (p||[]).forEach(function(x){ const g = Number(x.price_grind ?? x.price ?? 0); totalSalesM += g*10; count++; });
     }
-    const myCut = totalSales * 0.63;
-    document.getElementById('earnings').innerHTML = "Sold: " + count + " songs • Total sales: " + totalSales.toFixed(2) + " G<br>Your 63% ALL-TIME: <b style='color:#d4ff3f'>" + myCut.toFixed(2) + " G = M" + grindToMaloti(myCut) + "</b><br><span style='opacity:.7'>⚠️ This is total ever earned - it is ALREADY included in your Balance above. Do NOT add them together.</span><br>Min withdraw: 3.5G = M35";
+    const myCutM = totalSalesM * 0.63;
+    _myEarningsM = myCutM;
+    document.getElementById('earnings').innerHTML = "Sold: " + count + " songs • Total sales: M" + totalSalesM.toFixed(2) + "<br>Your 63% ALL-TIME: <b style='color:#d4ff3f'>M" + myCutM.toFixed(2) + "</b><br><span style='opacity:.7'>Artists only. Fans cannot withdraw. Payout when you reach M35, paid Friday.</span>";
+    if(count>0 && myCutM>=35){ document.getElementById('payoutBtn').style.display='block'; document.getElementById('payoutInfo').textContent='You can request payout now.'; }
+    else if(count>0){ document.getElementById('payoutInfo').textContent='Need M35 to request payout. Keep grinding.'; }
   }catch(e){
     document.getElementById('earnings').textContent = "Could not load earnings: " + e.message;
   }
-  let pendingDep = 0, pendingWd = 0;
   try{
-    let deps = null;
-    let r = await window.sb.from('deposits').select('*').eq('user_id', user.id).order('created_at',{ascending:false}).limit(5);
-    if(r.error || !r.data || !r.data.length){
-      let r2 = await window.sb.from('deposits').select('*').eq('fan_id', user.id).order('created_at',{ascending:false}).limit(5);
-      if(!r2.error && r2.data && r2.data.length) deps = r2.data; else if(!r.error) deps = r.data;
-      else throw r.error;
-    } else deps = r.data;
-    pendingDep = (deps||[]).filter(function(d){ return String(d.status||'').toLowerCase() === 'pending'; }).reduce(function(sum,d){ return sum + getAmt(d); }, 0);
-    document.getElementById('deposits').innerHTML = !deps || !deps.length ? "<p class='small'>No deposits yet.</p>" : deps.map(function(d){ return "<div style='border-bottom:1px solid #333;padding:6px 0'><b>" + getAmt(d).toFixed(2) + " G</b> • " + escHtml(d.method||d.payment_method||'') + " • " + statusBadge(d.status) + " <span class='small'>" + fmtDate(d.created_at) + "</span></div>"; }).join('');
-  }catch(e){
-    document.getElementById('deposits').innerHTML = "<p class='small'>Could not load deposits: " + escHtml(e.message) + "</p>";
-  }
-  try{
-    let wds = null;
-    let r = await window.sb.from('withdrawals').select('*').eq('user_id', user.id).order('created_at',{ascending:false}).limit(5);
-    if(r.error || !r.data || !r.data.length){
-      let r2 = await window.sb.from('withdrawals').select('*').eq('fan_id', user.id).order('created_at',{ascending:false}).limit(5);
-      if(!r2.error && r2.data && r2.data.length) wds = r2.data; else if(!r.error) wds = r.data; else throw r.error;
-    } else wds = r.data;
-    pendingWd = (wds||[]).filter(function(w){ return String(w.status||'').toLowerCase() === 'pending'; }).reduce(function(sum,w){ return sum + getAmt(w); }, 0);
-    document.getElementById('withdrawals').innerHTML = !wds || !wds.length ? "<p class='small'>No withdrawals yet.</p>" : wds.map(function(w){ return "<div style='border-bottom:1px solid #333;padding:6px 0'><b>" + getAmt(w).toFixed(2) + " G</b> • " + escHtml(w.method||'') + " • " + statusBadge(w.status) + " <span class='small'>" + fmtDate(w.created_at) + "</span></div>"; }).join('');
-  }catch(e){
-    document.getElementById('withdrawals').innerHTML = "<p class='small'>Could not load withdrawals: " + escHtml(e.message) + "</p>";
-  }
-  try{
-    const pb = document.getElementById('pendingBox');
-    if(pendingDep > 0 || pendingWd > 0){
-      pb.style.display='block';
-      let html='';
-      if(pendingDep>0) html += "⏳ <b>Pending deposits: " + pendingDep.toFixed(2) + " G</b> - will appear in Balance after Admin approves. Don't deposit again for same amount.<br>";
-      if(pendingWd>0) html += "⏳ <b>Pending withdrawals: " + pendingWd.toFixed(2) + " G</b> - already deducted, waiting for Admin to pay you.<br>";
-      pb.innerHTML = html;
-    } else { pb.style.display='none'; }
-  }catch(e){}
-  try{
-    const {data: purs, error} = await window.sb.from('purchases').select('*, songs(title)').eq('fan_id', user.id).eq('status','approved').order('created_at',{ascending:false}).limit(5);
+    const {data: purs, error} = await window.sb.from('purchases').select('*, songs(title)').eq('fan_id', user.id).order('created_at',{ascending:false}).limit(10);
     if(error) throw error;
-    document.getElementById('purchases').innerHTML = !purs || !purs.length ? "<p class='small'>No purchases yet.</p>" : purs.map(function(p){ return "<div style='border-bottom:1px solid #333;padding:6px 0'><b>" + escHtml(p.songs?.title||p.song_title||'Song') + "</b> • " + Number(p.price_grind ?? p.price ?? 0).toFixed(2) + " G • " + statusBadge(p.status||'approved') + " <span class='small'>" + fmtDate(p.created_at) + "</span></div>"; }).join('');
+    document.getElementById('purchases').innerHTML = !purs || !purs.length ? "<p class='small'>No purchases yet. Buy a song on Home.</p>" : purs.map(function(p){ const g = Number(p.price_grind ?? p.price ?? 0); return "<div style='border-bottom:1px solid #333;padding:6px 0'><b>" + escHtml(p.songs?.title||p.song_title||'Song') + "</b> • M" + (g*10).toFixed(2) + " (1 Grind) • " + statusBadge(p.status||'pending') + " <span class='small'>" + fmtDate(p.created_at) + "</span>" + (p.order_id ? " • <span class='small'>"+escHtml(p.order_id)+"</span>" : "") + "</div>"; }).join('');
+    const pend = (purs||[]).filter(function(p){ return String(p.status||'').toLowerCase()==='pending'; });
+    const pb = document.getElementById('pendingBox');
+    if(pend.length){ pb.style.display='block'; pb.innerHTML="⏳ <b>"+pend.length+" song(s) waiting for approval.</b> Admin checks your EcoCash Transaction ID. Don't pay again for same song."; }
+    else { pb.style.display='none'; }
   }catch(e){
     document.getElementById('purchases').innerHTML = "<p class='small'>Could not load purchases: " + escHtml(e.message) + "</p>";
   }
