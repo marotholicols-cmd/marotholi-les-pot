@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Withdraw - Marotholi Les-Pot</title>
+<title>Artist Payout - Marotholi Les-Pot</title>
 <link rel="icon" href="icon.svg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
@@ -29,32 +29,31 @@ input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;bo
 </style>
 </head>
 <body>
-<header>MAROTHOLI LES-POT<small>💸 Withdraw Royalties • Min 3.5G = M35 • Any Method OK</small></header>
+<header>MAROTHOLI LES-POT<small>💸 Artist Payout • Min M35 • Artists Only • 1 Grind = M10 = 1 Song</small></header>
 <div class="wrap">
-<div class="card"><h3>💰 Available Balance</h3><p style="font-size:28px;font-weight:900;margin:4px 0" id="bal">Loading...</p><p class="small" id="balM"></p><p class="small">Min withdraw: <b style="color:#d4ff3f">3.5G = M35</b> — You choose how you want to be paid. Any account / card is OK.</p></div>
+<div class="card"><h3>🎤 My Artist Earnings (63%)</h3><p style="font-size:28px;font-weight:900;margin:4px 0" id="bal">Loading...</p><p class="small" id="balM"></p><p class="small">Fans cannot withdraw. Only artists can request payout for songs they already sold. Min <b style="color:#d4ff3f">M35</b> — Paid by Admin on Friday after sales are checked.</p></div>
 <div class="card">
 <h3>How Do You Want To Be Paid?</h3>
-<p class="small">Pick ANY — all are open. No locked methods for withdrawals.</p>
+<p class="small">Pick ANY — all are open.</p>
 <div id="methods"></div>
-<label style="margin-top:14px">Amount in Grinds (G) — Min 3.5G</label>
-<input id="amountG" type="number" step="0.01" min="3.5" placeholder="e.g. 3.5">
-<p class="small" id="amountM">3.5 G = M35.00</p>
-<button class="btn2" onclick="withdrawAll()">Withdraw All (My Full Balance)</button>
+<label style="margin-top:14px">Amount in Maloti (M) — Min M35</label>
+<input id="amountG" type="number" step="0.01" min="35" placeholder="e.g. 35">
+<p class="small" id="amountM">M35.00 minimum</p>
 <label id="accountLabel">Your EcoCash Number</label>
 <input id="account" placeholder="e.g. 6288...">
 <label>Your Full Name (must match account / card)</label>
 <input id="fullName" placeholder="e.g. Thabo Mokoena">
 <label>Bank Name (only if you picked BANK)</label>
 <input id="bankName" placeholder="e.g. Standard Lesotho / FNB / Nedbank / PostBank - leave empty if not BANK">
-<button class="btn" id="submitBtn" onclick="submitWithdraw()">Request Withdrawal →</button>
+<button class="btn" id="submitBtn" onclick="submitWithdraw()">Request Artist Payout →</button>
 <p class="msg" id="msg"></p>
-<p class="small">Balance is deducted immediately when you request. If Admin rejects, your Grinds are refunded. Admin approves manually, then pays you to the account/card you gave.</p>
+<p class="small">No balance deducted on request. Admin checks your sold songs first. If sales match, Admin pays you Friday. If not, request is rejected. You get 63% of sales. 1 Grind = M10 = Price of 1 Song.</p>
 </div>
-<div class="card"><h3>📋 My Withdrawals</h3><div id="list"><p class="small">Loading...</p></div></div>
+<div class="card"><h3>📋 My Payout Requests</h3><div id="list"><p class="small">Loading...</p></div></div>
 </div>
-<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html" class="active">💰<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
+<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">📚<br>My Music</a><a href="account.html">👤<br>Account</a></div>
 <script>
-let myBal = 0;
+let myEarningsM = 0;
 let selectedMethod = 'ecocash';
 let _submitting = false;
 const METHODS = [
@@ -79,23 +78,26 @@ function selectMethod(id){
   document.getElementById('account').placeholder = m.placeholder;
   document.getElementById('account').value = '';
 }
-function withdrawAll(){
-  if(myBal < 3.5){ alert('You need at least 3.5G to withdraw. You have ' + myBal.toFixed(2) + ' G'); return; }
-  document.getElementById('amountG').value = myBal.toFixed(2);
-  document.getElementById('amountG').dispatchEvent(new Event('input'));
-}
 document.getElementById('amountG').addEventListener('input', function(){
-  const g = Number(this.value || 0);
-  document.getElementById('amountM').textContent = g.toFixed(2) + " G = M" + grindToMaloti(g);
+  const m = Number(this.value || 0);
+  document.getElementById('amountM').textContent = "M" + m.toFixed(2) + " • " + (m/10).toFixed(2) + " Grinds worth of songs sold";
 });
 async function loadBal(){
   try{
     const user = await getCurrentUser(); if(!user) return;
-    myBal = (typeof getMyBalance==='function') ? await getMyBalance(user.id) : 0;
-    document.getElementById('bal').textContent = myBal.toFixed(2) + " G";
-    document.getElementById('balM').textContent = "= M" + grindToMaloti(myBal);
-    // FIX ONLY: prefill name + phone from profile, was always empty
+    let ids=[];
+    try{ const r1=await window.sb.from('songs').select('id').eq('user_id',user.id); (r1.data||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); }); }catch(e){}
+    try{ const r2=await window.sb.from('songs').select('id').eq('artist_id',user.id); (r2.data||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); }); }catch(e){}
+    let totalM=0, count=0;
+    if(ids.length){
+      const {data:p}=await window.sb.from('purchases').select('price_grind,price').in('song_id',ids).eq('status','approved');
+      (p||[]).forEach(function(x){ totalM += Number(x.price_grind ?? x.price ?? 0)*10; count++; });
+    }
+    myEarningsM = totalM*0.63;
+    document.getElementById('bal').textContent = "M" + myEarningsM.toFixed(2);
+    document.getElementById('balM').textContent = "Sold "+count+" songs • Total sales M"+totalM.toFixed(2)+" • Your 63% = M"+myEarningsM.toFixed(2);
     try{ const {data:prof} = await window.sb.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle(); if(prof){ if(prof.full_name) document.getElementById('fullName').value=prof.full_name; if(prof.phone && !document.getElementById('account').value) document.getElementById('account').value=prof.phone; } }catch(e){}
+    if(count===0){ document.getElementById('balM').textContent += " • You have no songs sold yet. Upload a song first - fans cannot use this page."; }
   }catch(e){
     document.getElementById('bal').textContent = 'Error';
     document.getElementById('balM').textContent = e.message;
@@ -103,7 +105,7 @@ async function loadBal(){
 }
 async function loadList(){
   const user = await getCurrentUser();
-  if(!user){ document.getElementById('list').innerHTML = "<p class='small'>Login to see withdrawals.</p>"; return; }
+  if(!user){ document.getElementById('list').innerHTML = "<p class='small'>Login to see payout requests.</p>"; return; }
   try{
     let data=null;
     let r = await window.sb.from('withdrawals').select('*').eq('user_id', user.id).order('created_at', {ascending:false});
@@ -112,15 +114,15 @@ async function loadList(){
       let r2 = await window.sb.from('withdrawals').select('*').eq('fan_id', user.id).order('created_at', {ascending:false});
       if(r2.data && r2.data.length) data=r2.data; else if(!r.error) data=r.data; else throw r.error;
     }
-    if(!data || !data.length){ document.getElementById('list').innerHTML = "<p class='small'>No withdrawals yet.</p>"; return; }
+    if(!data || !data.length){ document.getElementById('list').innerHTML = "<p class='small'>No payout requests yet.</p>"; return; }
     document.getElementById('list').innerHTML = data.map(function(w){
       const col = String(w.status||'').toLowerCase() === 'approved' ? '#d4ff3f' : String(w.status||'').toLowerCase() === 'rejected' ? '#ff6b6b' : '#ffb020';
-      const g = Number(w.amount_grind ?? w.grinds ?? (w.amount_maloti ? w.amount_maloti/10 : 0) ?? w.amount/10 ?? 0);
+      const m = Number(w.amount_maloti ?? w.amount ?? (w.amount_grind ? w.amount_grind*10 : 0) ?? 0);
       const meth = w.receive_details || w.method || w.receive_method || '';
-      return "<div style='border-bottom:1px solid #333;padding:8px 0'><b>" + g.toFixed(2) + " G = M" + grindToMaloti(g) + "</b> • " + escHtml(meth) + " • <span style='color:" + col + "'>" + escHtml(w.status||'pending') + "</span><br><span class='small'>" + escHtml(w.account || w.account_number || '') + (w.bank_name ? " • Bank: " + escHtml(w.bank_name) : "") + " • " + escHtml(w.full_name||'') + " • " + new Date(w.created_at).toLocaleDateString() + "</span></div>";
+      return "<div style='border-bottom:1px solid #333;padding:8px 0'><b>M" + m.toFixed(2) + "</b> • " + escHtml(meth) + " • <span style='color:" + col + "'>" + escHtml(w.status||'pending') + "</span><br><span class='small'>" + escHtml(w.account || w.account_number || '') + (w.bank_name ? " • Bank: " + escHtml(w.bank_name) : "") + " • " + escHtml(w.full_name||'') + " • " + new Date(w.created_at).toLocaleDateString() + "</span></div>";
     }).join('');
   }catch(e){
-    document.getElementById('list').innerHTML = "<p class='small'>Could not load withdrawals: " + escHtml(e.message) + "</p>";
+    document.getElementById('list').innerHTML = "<p class='small'>Could not load: " + escHtml(e.message) + "</p>";
   }
 }
 async function submitWithdraw(){
@@ -128,50 +130,28 @@ async function submitWithdraw(){
   const user = await requireLogin(); if(!user) return;
   const msg = document.getElementById('msg');
   const btn = document.getElementById('submitBtn');
-  const amountG = Number(document.getElementById('amountG').value || 0);
+  const amountM = Number(document.getElementById('amountG').value || 0);
   const account = document.getElementById('account').value.trim();
   const fullName = document.getElementById('fullName').value.trim();
   const bankName = document.getElementById('bankName').value.trim();
-  if(!amountG || amountG < 3.5){ msg.textContent = 'Min withdraw is 3.5G = M35'; msg.className = 'msg error'; return; }
-  if(amountG > myBal){ msg.textContent = 'Not enough balance. You have ' + myBal.toFixed(2) + ' G'; msg.className = 'msg error'; return; }
+  if(!amountM || amountM < 35){ msg.textContent = 'Min payout is M35'; msg.className = 'msg error'; return; }
+  if(amountM > myEarningsM){ msg.textContent = 'Not enough earnings. You have M' + myEarningsM.toFixed(2); msg.className = 'msg error'; return; }
   if(!account || account.length < 5 || !fullName){ msg.textContent = 'Fill account/card number (5+ digits) + full name'; msg.className = 'msg error'; return; }
-  if(selectedMethod === 'bank' && !bankName){ msg.textContent = 'For BANK, please fill Bank Name (Standard / FNB / Nedbank / PostBank)'; msg.className = 'msg error'; return; }
-  if(!confirm('Request withdraw ' + amountG.toFixed(2) + ' G = M' + grindToMaloti(amountG) + ' via ' + selectedMethod.toUpperCase() + ' to ' + account + '?\n\nBalance will be deducted now. If Admin rejects, it will be refunded.')) return;
+  if(selectedMethod === 'bank' && !bankName){ msg.textContent = 'For BANK, please fill Bank Name'; msg.className = 'msg error'; return; }
+  if(!confirm('Request artist payout M' + amountM.toFixed(2) + ' via ' + selectedMethod.toUpperCase() + ' to ' + account + '?\n\nAdmin will check your sales and pay Friday.')) return;
   _submitting=true; btn.disabled = true;
   msg.textContent = 'Submitting...'; msg.className = 'msg';
   try{
-    // FIX ONLY: was .maybeSingle() - crashed if 2 pendings existed. Now limit(1).
-    const {data: p1} = await window.sb.from('withdrawals').select('id, amount_grind').eq('user_id', user.id).eq('status', 'pending').limit(1);
-    if(p1 && p1.length){ throw new Error('You already have a PENDING withdrawal of ' + Number(p1[0].amount_grind ?? 0).toFixed(2) + ' G. Wait for Admin to approve / reject it before requesting another.'); }
-    const {data: p2} = await window.sb.from('withdrawals').select('id').eq('fan_id', user.id).eq('status', 'pending').limit(1);
-    if(p2 && p2.length){ throw new Error('You already have a PENDING withdrawal. Wait for Admin first.'); }
-    const freshBal = (typeof getMyBalance==='function') ? await getMyBalance(user.id) : myBal;
-    if(amountG > freshBal){ msg.textContent = 'Balance changed. You now have ' + freshBal.toFixed(2) + ' G'; msg.className = 'msg error'; _submitting=false; btn.disabled = false; return; }
+    const {data: p1} = await window.sb.from('withdrawals').select('id').eq('user_id', user.id).eq('status', 'pending').limit(1);
+    if(p1 && p1.length){ throw new Error('You already have a PENDING payout. Wait for Admin first.'); }
     const receiveDetails = selectedMethod.toUpperCase() + ' - ' + account + ' - ' + fullName + (bankName ? ' - Bank: ' + bankName : '');
-    const payload = {user_id: user.id, fan_id: user.id, artist_id: user.id, amount_grind: amountG, grinds: amountG, amount_maloti: amountG*10, amount: amountG*10, method: selectedMethod, receive_method: selectedMethod, receive_details: receiveDetails, details: receiveDetails, account_details: receiveDetails, payment_details: receiveDetails, account: account, account_number: account, full_name: fullName, bank_name: bankName, status: 'pending'};
-    let {error, data: inserted} = await window.sb.from('withdrawals').insert(payload).select('id').maybeSingle();
+    const payload = {user_id: user.id, fan_id: user.id, artist_id: user.id, amount_grind: amountM/10, amount_maloti: amountM, amount: amountM, method: selectedMethod, receive_method: selectedMethod, receive_details: receiveDetails, details: receiveDetails, account_details: receiveDetails, payment_details: receiveDetails, account: account, account_number: account, full_name: fullName, bank_name: bankName, status: 'pending', type:'artist_payout'};
+    let {error} = await window.sb.from('withdrawals').insert(payload).select('id').maybeSingle();
     if(error){
-      console.log('Withdraw insert retry minimal:', error.message);
-      delete payload.fan_id; delete payload.artist_id;
-      const r2 = await window.sb.from('withdrawals').insert({user_id: user.id, amount_grind: amountG, receive_details: receiveDetails, method: selectedMethod, account: account, full_name: fullName, status: 'pending'}).select('id').maybeSingle();
+      const r2 = await window.sb.from('withdrawals').insert({user_id: user.id, amount_grind: amountM/10, amount_maloti: amountM, receive_details: receiveDetails, method: selectedMethod, account: account, full_name: fullName, status: 'pending', type:'artist_payout'}).select('id').maybeSingle();
       if(r2.error) throw r2.error;
-      inserted = r2.data;
     }
-    const newBal = Math.max(0, freshBal - amountG);
-    let balErr=null;
-    let upd = await window.sb.from('profiles').update({grind_balance: newBal, balance_grind: newBal}).eq('id', user.id);
-    if(upd.error){
-      let upd2 = await window.sb.from('profiles').update({grind_balance: newBal}).eq('id', user.id);
-      if(upd2.error) balErr = upd2.error;
-    }
-    if(balErr){
-      if(inserted && inserted.id) await window.sb.from('withdrawals').delete().eq('id', inserted.id);
-      throw new Error('Could not deduct balance: ' + balErr.message + ' - Withdraw cancelled, try again.');
-    }
-    myBal = newBal;
-    document.getElementById('bal').textContent = myBal.toFixed(2) + ' G';
-    document.getElementById('balM').textContent = '= M' + grindToMaloti(myBal);
-    msg.textContent = '✅ Request sent! ' + amountG.toFixed(2) + ' G deducted. Admin will pay you via ' + selectedMethod.toUpperCase() + ' to ' + account; msg.className = 'msg ok';
+    msg.textContent = '✅ Request sent! M' + amountM.toFixed(2) + ' - Admin will check sales and pay Friday via ' + selectedMethod.toUpperCase(); msg.className = 'msg ok';
     document.getElementById('amountG').value = '';
     document.getElementById('account').value = '';
     loadList();
