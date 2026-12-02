@@ -1,16 +1,15 @@
-// ===== MAROTHOLI LES-POT - app.js - BRAIN v3 - UPGRADED, SAFE =====
-// One truth: 1G = M10 FIXED | Split 63% Artist / 23% Platform / 14% Fees
-// One truth: purchases.fan_id + profiles.grind_balance - NEVER buyer_id / balance_grind
-// v3 keeps ALL v2 function names. No file breaks. Only faster + real auth.
+// ===== MAROTHOLI LES-POT - app.js - BRAIN v4 - PAY PER SONG =====
+// One truth: 1 Grind = M10 = 1 Song | Split 63% Artist / 23% Platform / 14% Fees
+// No wallet, no deposit. Buy = Order ID + EcoCash TXN -> pending -> Admin approves
 const SUPABASE_URL = "https://mmkxiniybctmgoozaecp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wWhjXCZ4JWfGlCIG95kzPg_WXqzfVDP";
 window.SUPABASE_URL = SUPABASE_URL;
 window.SUPABASE_KEY = SUPABASE_KEY;
 window.SUPABASE_ANON_KEY = SUPABASE_KEY;
-window.LESPOT_VERSION = 'v3-fixed';
+window.LESPOT_VERSION = 'v4-pay-per-song';
 
-// ===== CENTRAL RULES - One place, all pages obey =====
-const REMOVED_SONG_IDS = ['4f924d31-8873-4ec4-befc-f0d7b2a3d697']; // MAMA - One Song, One Home
+// ===== CENTRAL RULES =====
+const REMOVED_SONG_IDS = ['4f924d31-8873-4ec4-befc-f0d7b2a3d697'];
 window.REMOVED_SONG_IDS = REMOVED_SONG_IDS;
 function isRemovedSong(id){ return REMOVED_SONG_IDS.includes(String(id||'')); }
 window.isRemovedSong = isRemovedSong;
@@ -38,7 +37,7 @@ window.getSB2 = getSB;
 // ===== Helpers - Money / Text =====
 function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 window.escHtml = escHtml;
-function formatPrice(p){ const g=Number(p||0); return g.toFixed(2)+" G = M"+(g*10).toFixed(2); }
+function formatPrice(p){ const g=Number(p||0); return "M"+(g*10).toFixed(2)+" (1 Grind)"; }
 window.formatPrice = formatPrice;
 function grindToMaloti(g){ return (Number(g||0)*10).toFixed(2); }
 window.grindToMaloti = grindToMaloti;
@@ -49,19 +48,19 @@ window.getPreviewRange = getPreviewRange;
 function fmtTime(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
 window.fmtTime = fmtTime;
 
-// ===== Path cleaning - Upload + Brain agree =====
+// ===== Path cleaning =====
 function cleanStoragePath(name){
   return String(name||'').replace(/[^a-zA-Z0-9._-]/g,'_').replace(/_+/g,'_').slice(0,120) || 'file';
 }
 window.cleanStoragePath = cleanStoragePath;
 
-// ===== CACHE - Makes app feel instant, like Spotify =====
+// ===== CACHE =====
 const _urlCache = new Map();
 function _cacheGet(k){ const v=_urlCache.get(k); if(!v) return null; if(Date.now()-v.t>3000000){ _urlCache.delete(k); return null; } return v.u; }
 function _cacheSet(k,u){ try{ if(_urlCache.size>200) _urlCache.clear(); _urlCache.set(k,{u,t:Date.now()}); }catch(e){} }
 window._urlCache = _urlCache;
 
-// ===== COVER BRAIN - Always returns something usable =====
+// ===== COVER BRAIN =====
 function getCoverUrl(path){
   if(!path || String(path)==='null' || String(path)==='undefined') return 'icon.svg';
   const p=String(path).trim();
@@ -104,7 +103,7 @@ async function getCoverDisplayUrl(path, expires){
 }
 window.getCoverDisplayUrl = getCoverDisplayUrl;
 
-// ===== AUDIO BRAIN - Always returns a stream URL =====
+// ===== AUDIO BRAIN =====
 async function getSongStreamUrl(path, expires){
   if(!path) return null;
   if(String(path).startsWith('http')) return path;
@@ -127,7 +126,7 @@ async function getSongStreamUrl(path, expires){
 }
 window.getSongStreamUrl = getSongStreamUrl;
 
-// ===== AUTH BRAIN - REAL Sign Up / Login - Saves real details =====
+// ===== AUTH BRAIN =====
 let _userCache=null; let _userCacheTime=0;
 async function getCurrentUser(){
   if(_userCache && Date.now()-_userCacheTime<30000) return _userCache;
@@ -142,7 +141,6 @@ window.getCurrentUser = getCurrentUser;
 function clearUserCache(){ _userCache=null; _userCacheTime=0; }
 window.clearUserCache = clearUserCache;
 
-// Create profile if missing - fixes balance 0 / no name bug
 async function ensureProfile(user, extra){
   if(!user) return null;
   const c = window.sb || initSB(); if(!c) return null;
@@ -157,7 +155,6 @@ async function ensureProfile(user, extra){
 }
 window.ensureProfile = ensureProfile;
 
-// REAL SIGN UP - used by auth.html
 async function signUpUser(opts){
   const c = window.sb || initSB(); if(!c) return { error: { message: 'Still connecting... reload' } };
   const email=String(opts.email||'').trim().toLowerCase();
@@ -172,7 +169,6 @@ async function signUpUser(opts){
 }
 window.signUpUser = signUpUser;
 
-// REAL LOGIN
 async function loginUser(email, password){
   const c = window.sb || initSB(); if(!c) return { error: { message: 'Still connecting... reload' } };
   const {data, error} = await c.auth.signInWithPassword({ email: String(email||'').trim().toLowerCase(), password: String(password||'') });
@@ -183,7 +179,6 @@ async function loginUser(email, password){
 }
 window.loginUser = loginUser;
 
-// LOGOUT - clears cache + likes stay safe
 async function logoutUser(){
   try{ const c = window.sb || initSB(); if(c) await c.auth.signOut(); }catch(e){}
   clearUserCache();
@@ -191,7 +186,6 @@ async function logoutUser(){
 }
 window.logoutUser = logoutUser;
 
-// FIX ONLY: was auth.html - Index uses account.html, now both agree. Keep next param so Buy returns after login.
 async function requireLogin(){
   for(let i=0;i<5;i++){
     const c = window.sb || initSB();
@@ -205,16 +199,8 @@ async function requireLogin(){
 }
 window.requireLogin = requireLogin;
 
-// FIX ONLY: was .single() - crashed if profile missing. Now maybeSingle + safe 0.
-async function getMyBalance(userId){
-  const c = window.sb || initSB(); if(!c) return 0;
-  const uid = userId || (await getCurrentUser())?.id;
-  if(!uid) return 0;
-  try{
-    const {data} = await c.from('profiles').select('grind_balance').eq('id', uid).maybeSingle();
-    return Number(data?.grind_balance || 0);
-  }catch(e){ return 0; }
-}
+// LEGACY - kept so old code doesn't crash. No wallet anymore, always 0.
+async function getMyBalance(userId){ return 0; }
 window.getMyBalance = getMyBalance;
 
 async function hasBoughtSong(userId, songId){
@@ -224,32 +210,51 @@ async function hasBoughtSong(userId, songId){
 }
 window.hasBoughtSong = hasBoughtSong;
 
-// ONE buy logic - all pages use this, no double charge
+// NEW - Artist earnings from APPROVED purchases only
+async function getArtistEarnings(artistId){
+  const c = window.sb || initSB(); if(!c) return { earnedM:0, paidM:0, pendingM:0, availableM:0 };
+  try{
+    const {data: songs} = await c.from('songs').select('id').eq('user_id', artistId);
+    const ids = (songs||[]).map(function(s){ return s.id; });
+    let earnedM = 0;
+    if(ids.length){
+      const {data: buys} = await c.from('purchases').select('price_grind,price').in('song_id', ids).eq('status','approved');
+      (buys||[]).forEach(function(b){ earnedM += Number(b.price_grind ?? b.price ?? 0) * 10 * 0.63; });
+    }
+    let paidM=0, pendingM=0;
+    const {data: w} = await c.from('withdrawals').select('*').eq('user_id', artistId);
+    (w||[]).forEach(function(x){
+      const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
+      const st = String(x.status||'').toLowerCase();
+      if(st==='approved') paidM+=amt;
+      if(st==='pending') pendingM+=amt;
+    });
+    return { earnedM: +earnedM.toFixed(2), paidM: +paidM.toFixed(2), pendingM: +pendingM.toFixed(2), availableM: Math.max(0, +(earnedM-paidM-pendingM).toFixed(2)) };
+  }catch(e){ return { earnedM:0, paidM:0, pendingM:0, availableM:0 }; }
+}
+window.getArtistEarnings = getArtistEarnings;
+
+// ONE buy logic - ALL pages use this - Pay Per Song, NO wallet
 async function buySongCore(songId, price){
   const c = window.sb || initSB(); if(!c) return { error: { message: 'Still connecting' } };
   const user = await requireLogin(); if(!user) return { error: { message: 'Login required' } };
   if(isRemovedSong(songId)) return { error: { message: 'This song was removed' } };
   const bought = await hasBoughtSong(user.id, songId);
   if(bought) return { already: true };
-  const bal = await getMyBalance(user.id);
-  if(bal < Number(price)) return { error: { message: 'Not enough Grinds. You have '+bal.toFixed(2)+' G, need '+Number(price).toFixed(2)+' G' }, needDeposit: true };
+  const {data: pending} = await c.from('purchases').select('id').eq('fan_id', user.id).eq('song_id', songId).eq('status','pending').maybeSingle();
+  if(pending) return { error: { message: 'Already waiting for approval for this song. Check Library.' } };
+  const priceM = (Number(price)*10).toFixed(2);
+  const orderId = 'LES-' + Math.floor(1000 + Math.random()*9000);
+  if(!confirm('Buy this song for M'+priceM+' (1 Grind)?\n\nOrder: '+orderId+'\nYou will get FULL song in Library after Admin approves.')) return { error: { message: 'Cancelled' } };
+  const txId = prompt('Pay M'+priceM+' to EcoCash Merchant 128235\nUse reference: '+orderId+'\n\nEnter your EcoCash Transaction ID:');
+  if(!txId || !txId.trim()) return { error: { message: 'Cancelled - no Transaction ID' } };
   const split = splitMoney(price);
-  const {error} = await c.from('purchases').insert({ fan_id: user.id, song_id: songId, price_grind: Number(price), fees_grind: split.fees, payment_method: 'Wallet', status: 'approved' });
+  const {error} = await c.from('purchases').insert({ fan_id: user.id, song_id: songId, price_grind: Number(price), fees_grind: split.fees, payment_method: 'EcoCash', status: 'pending', order_id: orderId, tx_id: txId.trim() });
   if(error) return { error };
-  await c.from('profiles').update({ grind_balance: bal - Number(price) }).eq('id', user.id);
-  try{
-    const {data:songRow} = await c.from('songs').select('user_id,artist_id').eq('id', songId).single();
-    const artistId = songRow?.user_id || songRow?.artist_id;
-    if(artistId && String(artistId)!==String(user.id)){
-      const {data:ap} = await c.from('profiles').select('grind_balance').eq('id', artistId).single();
-      await c.from('profiles').update({ grind_balance: Number(ap?.grind_balance||0)+split.artist }).eq('id', artistId);
-    }
-  }catch(e){}
-  return { ok: true };
+  return { ok: true, pending: true, order_id: orderId, tx_id: txId.trim() };
 }
 window.buySongCore = buySongCore;
 
-// FIX ONLY: was location.origin + "/index.html" - broke in subfolder. Now builds from current folder.
 function shareSongLink(id, title, artist){
   if(isRemovedSong(id)){ alert('❌ This song was removed. Share NTABAZI instead.'); return; }
   const base = location.origin + location.pathname.replace(/[^\/]*$/,'');
@@ -260,7 +265,6 @@ function shareSongLink(id, title, artist){
 }
 window.shareSongLink = shareSongLink;
 
-// ===== Songs helper - shared by Home + Discover =====
 async function fetchAllSongs(){
   const c = window.sb || initSB(); if(!c) return [];
   const {data, error} = await c.from('songs').select('*').order('created_at',{ascending:false});
