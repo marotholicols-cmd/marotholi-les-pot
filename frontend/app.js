@@ -1,12 +1,13 @@
-// ===== MAROTHOLI LES-POT - app.js - BRAIN v4 - PAY PER SONG =====
-// One truth: 1 Grind = M10 = 1 Song | Split 63% Artist / 23% Platform / 14% Fees
+// ===== MAROTHOLI LES-POT - app.js - BRAIN v4.1 - PAY PER SONG =====
+// One truth: 1G = M10 | 0.5G = M5.00 | 20G = M200 | Price varies per song
+// Split 63% Artist / 23% Platform / 14% Fees
 // No wallet, no deposit. Buy = Order ID + EcoCash TXN -> pending -> Admin approves
 const SUPABASE_URL = "https://mmkxiniybctmgoozaecp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wWhjXCZ4JWfGlCIG95kzPg_WXqzfVDP";
 window.SUPABASE_URL = SUPABASE_URL;
 window.SUPABASE_KEY = SUPABASE_KEY;
 window.SUPABASE_ANON_KEY = SUPABASE_KEY;
-window.LESPOT_VERSION = 'v4-pay-per-song';
+window.LESPOT_VERSION = 'v4.1-pay-per-song';
 
 // ===== CENTRAL RULES =====
 const REMOVED_SONG_IDS = ['4f924d31-8873-4ec4-befc-f0d7b2a3d697'];
@@ -37,7 +38,8 @@ window.getSB2 = getSB;
 // ===== Helpers - Money / Text =====
 function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 window.escHtml = escHtml;
-function formatPrice(p){ const g=Number(p||0); return "M"+(g*10).toFixed(2)+" (1 Grind)"; }
+// FIXED: was "M10.00 (1 Grind)" for every song. Now shows real price.
+function formatPrice(p){ const g=Number(p||0); return "M"+(g*10).toFixed(2)+" ("+g.toFixed(2)+"G)"; }
 window.formatPrice = formatPrice;
 function grindToMaloti(g){ return (Number(g||0)*10).toFixed(2); }
 window.grindToMaloti = grindToMaloti;
@@ -210,12 +212,15 @@ async function hasBoughtSong(userId, songId){
 }
 window.hasBoughtSong = hasBoughtSong;
 
-// NEW - Artist earnings from APPROVED purchases only
+// Artist earnings from APPROVED purchases only
 async function getArtistEarnings(artistId){
   const c = window.sb || initSB(); if(!c) return { earnedM:0, paidM:0, pendingM:0, availableM:0 };
   try{
-    const {data: songs} = await c.from('songs').select('id').eq('user_id', artistId);
-    const ids = (songs||[]).map(function(s){ return s.id; });
+    let ids = [];
+    const {data: s1} = await c.from('songs').select('id').eq('user_id', artistId);
+    (s1||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); });
+    const {data: s2} = await c.from('songs').select('id').eq('artist_id', artistId);
+    (s2||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); });
     let earnedM = 0;
     if(ids.length){
       const {data: buys} = await c.from('purchases').select('price_grind,price').in('song_id', ids).eq('status','approved');
@@ -224,6 +229,14 @@ async function getArtistEarnings(artistId){
     let paidM=0, pendingM=0;
     const {data: w} = await c.from('withdrawals').select('*').eq('user_id', artistId);
     (w||[]).forEach(function(x){
+      const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
+      const st = String(x.status||'').toLowerCase();
+      if(st==='approved') paidM+=amt;
+      if(st==='pending') pendingM+=amt;
+    });
+    const {data: w2} = await c.from('withdrawals').select('*').eq('fan_id', artistId);
+    (w2||[]).forEach(function(x){
+      if((w||[]).some(function(y){ return String(y.id)===String(x.id); })) return;
       const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
       const st = String(x.status||'').toLowerCase();
       if(st==='approved') paidM+=amt;
@@ -243,13 +256,15 @@ async function buySongCore(songId, price){
   if(bought) return { already: true };
   const {data: pending} = await c.from('purchases').select('id').eq('fan_id', user.id).eq('song_id', songId).eq('status','pending').maybeSingle();
   if(pending) return { error: { message: 'Already waiting for approval for this song. Check Library.' } };
-  const priceM = (Number(price)*10).toFixed(2);
+  const g = Number(price);
+  const priceM = (g*10).toFixed(2);
   const orderId = 'LES-' + Math.floor(1000 + Math.random()*9000);
-  if(!confirm('Buy this song for M'+priceM+' (1 Grind)?\n\nOrder: '+orderId+'\nYou will get FULL song in Library after Admin approves.')) return { error: { message: 'Cancelled' } };
+  // FIXED: was "(1 Grind)" for every song. Now shows real Grind.
+  if(!confirm('Buy this song for M'+priceM+' ('+g.toFixed(2)+'G)?\n\nOrder: '+orderId+'\nYou will get FULL song in Library after Admin approves.')) return { error: { message: 'Cancelled' } };
   const txId = prompt('Pay M'+priceM+' to EcoCash Merchant 128235\nUse reference: '+orderId+'\n\nEnter your EcoCash Transaction ID:');
   if(!txId || !txId.trim()) return { error: { message: 'Cancelled - no Transaction ID' } };
-  const split = splitMoney(price);
-  const {error} = await c.from('purchases').insert({ fan_id: user.id, song_id: songId, price_grind: Number(price), fees_grind: split.fees, payment_method: 'EcoCash', status: 'pending', order_id: orderId, tx_id: txId.trim() });
+  const split = splitMoney(g);
+  const {error} = await c.from('purchases').insert({ fan_id: user.id, song_id: songId, price_grind: g, fees_grind: split.fees, payment_method: 'EcoCash', status: 'pending', order_id: orderId, tx_id: txId.trim() });
   if(error) return { error };
   return { ok: true, pending: true, order_id: orderId, tx_id: txId.trim() };
 }
