@@ -45,13 +45,15 @@ header small{display:block;font-size:12px;font-weight:700;opacity:.7}
 input{width:100%;box-sizing:border-box;padding:12px;border-radius:99px;border:1px solid #333;background:#111;color:#fff;font-size:15px}
 .count{font-size:12px;opacity:.6;margin-top:6px}
 .pending{background:#332a00;border:1px solid #ffcc00;border-radius:14px;padding:12px;margin-bottom:12px}
+.rejected{background:#331111;border:1px solid #ff4444;border-radius:14px;padding:12px;margin-bottom:12px}
 </style>
 </head>
 <body>
-<header>MAROTHOLI LES-POT<small>📚 My Library • Bought Songs = FULL • 1 Grind = M10 = 1 Song</small></header>
+<header>MAROTHOLI LES-POT<small>📚 My Library • Bought Songs = FULL • 1G = M10 • Songs from M5.00</small></header>
 <div class="wrap">
 <div class="card"><h3 style="margin:0">My Bought Songs</h3><p class="small" style="margin:6px 0 0 0">Only songs you bought play FULL here. No download — stream only, works on lock screen.</p><input id="libSearch" placeholder="Search my library..." style="margin-top:10px"><p class="count" id="libCount"></p></div>
 <div id="pendingList"></div>
+<div id="rejectedList"></div>
 <div id="list"><p class="small">Loading library...</p></div>
 </div>
 <div class="player" id="playerBar">
@@ -114,10 +116,15 @@ async function loadLibrary(){
     if(!allPurchases) throw new Error('Could not load purchases');
     const approved=(allPurchases||[]).filter(function(p){ return String(p.status||'').toLowerCase()==='approved'; });
     const pending=(allPurchases||[]).filter(function(p){ return String(p.status||'').toLowerCase()==='pending'; });
+    const rejected=(allPurchases||[]).filter(function(p){ return String(p.status||'').toLowerCase()==='rejected'; });
     const pendEl=document.getElementById('pendingList');
     if(pending.length){
-      pendEl.innerHTML="<div class='pending'><b>⏳ Waiting for Admin Approval ("+pending.length+")</b><br><span class='small'>You paid, Admin checks EcoCash Transaction ID. Don't pay again for same song.</span>"+pending.map(function(p){ const s=p.songs||{}; const g=Number(p.price_grind ?? p.price ?? 0); return "<div style='border-top:1px solid #555;margin-top:8px;padding-top:8px'><b>"+escHtml(s.title||'Song')+"</b> • M"+(g*10).toFixed(2)+" (1 Grind) • Order: "+escHtml(p.order_id||'')+" • TXN: "+escHtml(p.tx_id||'')+"</div>"; }).join('')+"</div>";
+      pendEl.innerHTML="<div class='pending'><b>⏳ Waiting for Admin Approval ("+pending.length+")</b><br><span class='small'>You paid, Admin checks EcoCash Transaction ID. Don't pay again for same song.</span>"+pending.map(function(p){ const s=p.songs||{}; const g=Number(p.price_grind ?? p.price ?? 0); return "<div style='border-top:1px solid #555;margin-top:8px;padding-top:8px'><b>"+escHtml(s.title||'Song')+"</b> • M"+(g*10).toFixed(2)+" ("+g.toFixed(2)+"G) • Order: "+escHtml(p.order_id||'')+" • TXN: "+escHtml(p.tx_id||'')+"</div>"; }).join('')+"</div>";
     } else { pendEl.innerHTML=''; }
+    const rejEl=document.getElementById('rejectedList');
+    if(rejected.length){
+      rejEl.innerHTML="<div class='rejected'><b>❌ Rejected ("+rejected.length+") — TXN not found / wrong amount</b><br><span class='small'>Buy again with correct EcoCash TXN.</span>"+rejected.map(function(p){ const s=p.songs||{}; const g=Number(p.price_grind ?? p.price ?? 0); return "<div style='border-top:1px solid #555;margin-top:8px;padding-top:8px'><b>"+escHtml(s.title||'Song')+"</b> • M"+(g*10).toFixed(2)+" ("+g.toFixed(2)+"G) • Order: "+escHtml(p.order_id||'')+" • TXN: "+escHtml(p.tx_id||'')+"</div>"; }).join('')+"</div>";
+    } else { rejEl.innerHTML=''; }
     let all=approved.map(function(p){return p.songs;}).filter(function(s){return !!s;});
     all = all.filter(function(s){ return !(typeof isRemovedSong==='function' && isRemovedSong(s.id)); });
     const seen={}; let songs=all.filter(function(s){ if(seen[String(s.id)]) return false; seen[String(s.id)]=1; return true; });
