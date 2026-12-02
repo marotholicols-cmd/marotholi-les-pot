@@ -31,14 +31,14 @@ header{background:#d4ff3f;color:#000;padding:14px;text-align:center;font-weight:
 </style>
 </head>
 <body>
-<header>MAROTHOLI LES-POT<small>🎤 Artist Dashboard • Your Sales • 1 Grind = M10 = 1 Song</small></header>
+<header>MAROTHOLI LES-POT<small>🎤 Artist Dashboard • Your Sales • 1G = M10 • Songs from M5.00</small></header>
 <div class="wrap">
 <div class="row">
 <div class="card"><div class="big" id="totalSongs">-</div><div class="small">Your Songs</div></div>
 <div class="card"><div class="big" id="totalBought">-</div><div class="small">Songs Bought</div></div>
-<div class="card"><div class="big" id="totalEarned">-</div><div class="small">Your 63% ALL-TIME</div></div>
+<div class="card"><div class="big" id="totalEarned">-</div><div class="small">Available NOW</div></div>
 </div>
-<div class="card"><h3 style="margin:0 0 8px">💰 Earnings</h3><p class="small" id="earnM"></p><p class="small" id="balInfo"></p><p class="small">Split: 63% Artist / 23% Platform / 14% Fees. 1 Grind = M10 = 1 Song.<br>Your 63% is earned when Admin approves a purchase. Withdraw when Available ≥ M35. Paid Friday.</p><a class="btn" id="withdrawBtn" href="withdraw.html">💸 Withdraw → Min M35</a><button class="btn2" onclick="loadDashboard()">🔄 Refresh Sales</button></div>
+<div class="card"><h3 style="margin:0 0 8px">💰 Earnings</h3><p class="small" id="earnM"></p><p class="small" id="balInfo"></p><p class="small">Split: 63% Artist / 23% Platform / 14% Fees. 1G = M10 • 0.5G = M5.00 • 20G = M200.<br>Your 63% is earned when Admin approves a purchase. Withdraw when Available ≥ M35. Paid Friday.</p><a class="btn" id="withdrawBtn" href="withdraw.html">💸 Withdraw → Min M35</a><button class="btn2" onclick="loadDashboard()">🔄 Refresh Sales</button></div>
 <div class="card"><h3 style="margin:0 0 8px">📈 Last 7 Days</h3><div id="weekChart"><p class="small">Loading...</p></div></div>
 <div class="card"><h3 style="margin:0 0 8px">🎵 Per Song — How Many Times Bought</h3><div id="songList"><p class="small">Loading...</p></div></div>
 <div class="card"><h3 style="margin:0 0 8px">🛒 Recent Purchases</h3><div id="buyList"><p class="small">Loading...</p></div></div>
@@ -118,12 +118,10 @@ async function loadDashboard(){
       const songCutM = songGrossM * 0.63;
       grossM += songGrossM; myCutM += songCutM;
       const isBest = String(s.id)===String(bestId) && count>0;
-      return "<div class='song'><div><b>" + escHtml(s.title||'Untitled') + "</b>" + (isBest ? "<span class='badge'>🔥 Best Seller</span>" : "") + "<br><span class='small'>Price: M" + (getPrice(s,0)*10).toFixed(2) + " • Gross: M" + songGrossM.toFixed(2) + " • Your 63%: M" + songCutM.toFixed(2) + "</span><br><button class='sharebtn' onclick=\"copyShareLink('" + s.id + "','" + escHtml(s.title||'Song').replace(/'/g,'') + "')\">🔗 Copy Share Link</button></div><div style='text-align:right'><b style='color:#d4ff3f;font-size:20px'>" + count + " bought</b><br><span class='small'>" + (count===0 ? 'No sales yet' : '🔥 Selling!') + "</span></div></div>";
+      return "<div class='song'><div><b>" + escHtml(s.title||'Untitled') + "</b>" + (isBest ? "<span class='badge'>🔥 Best Seller</span>" : "") + "<br><span class='small'>Price: M" + (getPrice(s,0)*10).toFixed(2) + " ("+getPrice(s,0).toFixed(2)+"G) • Gross: M" + songGrossM.toFixed(2) + " • Your 63%: M" + songCutM.toFixed(2) + "</span><br><button class='sharebtn' onclick=\"copyShareLink('" + s.id + "','" + escHtml(s.title||'Song').replace(/'/g,'') + "')\">🔗 Copy Share Link</button></div><div style='text-align:right'><b style='color:#d4ff3f;font-size:20px'>" + count + " bought</b><br><span class='small'>" + (count===0 ? 'No sales yet' : '🔥 Selling!') + "</span></div></div>";
     }).join('');
     document.getElementById('songList').innerHTML = html;
     document.getElementById('totalBought').textContent = buys.length;
-    document.getElementById('totalEarned').textContent = "M" + myCutM.toFixed(2);
-    // Payouts: already paid + pending
     let paidM=0, pendingM=0;
     try{
       const {data: w} = await window.sb.from('withdrawals').select('*').eq('user_id', user.id);
@@ -133,7 +131,6 @@ async function loadDashboard(){
         if(st==='approved') paidM+=amt;
         if(st==='pending') pendingM+=amt;
       });
-      // Also check fan_id / artist_id variants
       const {data: w2} = await window.sb.from('withdrawals').select('*').eq('fan_id', user.id);
       (w2||[]).forEach(function(x){
         if((w||[]).some(function(y){ return String(y.id)===String(x.id); })) return;
@@ -144,6 +141,8 @@ async function loadDashboard(){
       });
     }catch(e){}
     const availableM = Math.max(0, myCutM - paidM - pendingM);
+    // FIXED: Top card now shows Available, not ALL-TIME
+    document.getElementById('totalEarned').textContent = "M" + availableM.toFixed(2);
     document.getElementById('earnM').textContent = "Gross sales ALL-TIME: M" + grossM.toFixed(2) + " • Your 63% ALL-TIME: M" + myCutM.toFixed(2) + " from " + buys.length + " approved purchases";
     document.getElementById('balInfo').innerHTML = "💰 Available to withdraw NOW: <b style='color:#d4ff3f'>M" + availableM.toFixed(2) + "</b> • Already paid: M" + paidM.toFixed(2) + " • Pending payout: M" + pendingM.toFixed(2);
     document.getElementById('withdrawBtn').textContent = availableM >= 35 ? "💸 Withdraw M" + availableM.toFixed(2) + " →" : "💸 Withdraw → Min M35 (You have M" + availableM.toFixed(2) + ")";
