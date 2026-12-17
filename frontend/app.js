@@ -249,25 +249,14 @@ window.getArtistEarnings = getArtistEarnings;
 
 // ONE buy logic - ALL pages use this - Pay Per Song, NO wallet
 async function buySongCore(songId, price){
-  const c = window.sb || initSB(); if(!c) return { error: { message: 'Still connecting' } };
-  const user = await requireLogin(); if(!user) return { error: { message: 'Login required' } };
-  if(isRemovedSong(songId)) return { error: { message: 'This song was removed' } };
-  const bought = await hasBoughtSong(user.id, songId);
-  if(bought) return { already: true };
-  const {data: pending} = await c.from('purchases').select('id').eq('fan_id', user.id).eq('song_id', songId).eq('status','pending').maybeSingle();
-  if(pending) return { error: { message: 'Already waiting for approval for this song. Check Library.' } };
-  const g = Number(price);
-  const priceM = (g*10).toFixed(2);
-  const orderId = 'LES-' + Math.floor(1000 + Math.random()*9000);
-  // FIXED: was "(1 Grind)" for every song. Now shows real Grind.
-  if(!confirm('Buy this song for M'+priceM+' ('+g.toFixed(2)+'G)?\n\nOrder: '+orderId+'\nYou will get FULL song in Library after Admin approves.')) return { error: { message: 'Cancelled' } };
-  const txId = prompt('Pay M'+priceM+' to EcoCash Merchant 128235\nUse reference: '+orderId+'\n\nEnter your EcoCash Transaction ID:');
-  if(!txId || !txId.trim()) return { error: { message: 'Cancelled - no Transaction ID' } };
-  const split = splitMoney(g);
-  const {error} = await c.from('purchases').insert({ fan_id: user.id, song_id: songId, price_grind: g, fees_grind: split.fees, payment_method: 'EcoCash', status: 'pending', order_id: orderId, tx_id: txId.trim() });
-  if(error) return { error };
-  return { ok: true, pending: true, order_id: orderId, tx_id: txId.trim() };
+  // GRINDPAY v1 — Real EcoCash payment, no free unlock
+  const sb2 = (typeof sb !== 'undefined' ? sb : window.sb) || null;
+  if (!sb2) { alert("Reload page"); return; }
+  const { data: song } = await sb2.from("songs").select("id,title,price_grind,price_maloti").eq("id", songId).single();
+  if (!song) { alert("Song not found"); return; }
+  return window.buyWithGrindPay(song);
 }
+window.sb = sb;
 window.buySongCore = buySongCore;
 
 function shareSongLink(id, title, artist){

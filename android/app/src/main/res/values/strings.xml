@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LES-POT</string>
+    <string name="title_activity_main">LES-POT</string>
+    <string name="package_name">com.lespot.app</string>
+    <string name="custom_url_scheme">com.lespot.app</string>
+</resources>

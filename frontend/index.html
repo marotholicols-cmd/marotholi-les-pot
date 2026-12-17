@@ -54,6 +54,15 @@ input:focus{border-color:#d4ff3f}
 .count{font-size:12px;opacity:.6;margin-top:8px}
 .skel{height:88px;border-radius:20px;background:linear-gradient(90deg,#1a1a1a 25%,#242424 50%,#1a1a1a 75%);background-size:200% 100%;animation:sh 1.1s infinite;margin-bottom:10px}
 @keyframes sh{to{background-position:-200% 0}}
+/* PAY MODAL - new, does not touch your design */
+#payModal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+#payModal .pm{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center;font-family:system-ui}
+#payModal .pm h2{margin:0 0 6px;color:#111}
+#payModal .pm .box{background:#f4f4f4;border-radius:12px;padding:12px;text-align:left;font-size:16px;line-height:1.9;color:#111}
+#payModal .pm .box button{float:right;background:#111;color:#fff;border:0;border-radius:99px;padding:4px 10px;font-size:12px}
+#payModal .pm .dial{display:block;background:#00a859;color:#fff;padding:16px;border-radius:12px;font-size:20px;font-weight:bold;text-decoration:none;margin:14px 0}
+#payModal .pm .paid{width:100%;padding:14px;border-radius:12px;background:#111;color:#fff;font-size:16px;border:none}
+#payModal .pm .close{width:100%;padding:10px;margin-top:8px;background:none;border:none;color:#666}
 </style>
 </head>
 <body>
@@ -199,16 +208,79 @@ function seekPlayer(e){
     if(audio && audio.duration){ audio.currentTime = audio.duration*pct; }
   }catch(err){}
 }
+/* ===== NEW BUY - EcoCash auto-dialer, replaces old buySongCore ===== */
+const GRINDPAY_URL = "https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay";
+const MERCHANT_CODE = "128235";
+async function getGrindpayToken(){
+  try{
+    const sb = window.sb || (typeof getSB==='function' ? getSB() : null);
+    if(sb && sb.auth && sb.auth.getSession){
+      const r = await sb.auth.getSession();
+      if(r.data && r.data.session && r.data.session.access_token) return r.data.session.access_token;
+    }
+  }catch(e){}
+  try{
+    for(const k of Object.keys(localStorage)){
+      if(k.indexOf('supabase')!==-1 && k.indexOf('auth-token')!==-1){
+        const v = JSON.parse(localStorage.getItem(k));
+        if(v && v.access_token) return v.access_token;
+      }
+    }
+  }catch(e){}
+  return "";
+}
+function copyGrindText(t, btn){
+  try{
+    if(navigator.clipboard) navigator.clipboard.writeText(t);
+    else { const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  }catch(e){}
+  if(btn){ btn.textContent='Copied!'; setTimeout(function(){ btn.textContent='Copy'; },1200); }
+}
+function showPayModal(data){
+  const old = document.getElementById('payModal'); if(old) old.remove();
+  const amount = Number(data.amount_lsl).toFixed(2);
+  const amountUSSD = String(Number(data.amount_lsl));
+  const ref = data.order_ref;
+  const directUSSD = "*199*4*1*128235*" + amountUSSD + "*" + ref + "#";
+  const directLink = "tel:" + encodeURIComponent(directUSSD);
+  const box = document.createElement('div'); box.id='payModal';
+  box.innerHTML = "<div class='pm'><h2>Pay with EcoCash</h2><p style='margin:0 0 12px;color:#555'>Song: <b>"+escHtml(data.song_title||'')+"</b></p>"
+    + "<div class='box'>Merchant: <b>Marotholi Lespot MSU</b><br>"
+    + "Amount: <b>M"+amount+"</b><br>"
+    + "Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div>"
+    + "<a class='dial' href='"+directLink+"'>📞 TAP TO PAY M"+amount+"</a>"
+    + "<p style='font-size:14px;color:#111;margin:0 0 6px;font-weight:700'>1. Tap above → Press Dial<br>2. Enter YOUR EcoCash PIN<br>3. Press 1. Confirm — Done!</p>"
+    + "<p style='font-size:12px;color:#888;margin:0 0 12px'>No need to type Merchant / Amount / Ref — already filled.<br>If direct dial fails: <a href='tel:*199%23'>Dial *199# manually</a> → 4 → 1 → 128235 → M"+amount+"</p>"
+    + "<button class='paid' id='paidBtn'>✅ I've Paid - Unlock My Song</button>"
+    + "<button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button>"
+    + "<p id='payStatus' style='font-size:13px;color:#333;min-height:18px'></p></div>";
+  document.body.appendChild(box);
+  document.getElementById('paidBtn').onclick = async function(){
+    const el = document.getElementById('payStatus'); el.textContent='Checking...';
+    try{
+      const token = await getGrindpayToken();
+      const r = await fetch(GRINDPAY_URL + '/check-status', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({order_id: data.order_id})});
+      const s = await r.json().catch(function(){ return {}; });
+      if(s.status==='paid'){ box.remove(); alert('Unlocked! Check your Library.'); location.href='library.html'; }
+      else if(s.status==='expired'){ el.textContent='Order expired - please buy again.'; }
+      else { el.textContent='Not yet - wait for EcoCash SMS, then tap again. Status: '+(s.status||'pending'); }
+    }catch(e){ el.textContent=e.message; }
+  };
+}
 async function buySong(id, price){
   const user = await requireLogin();
   if(!user) return;
-  if(typeof buySongCore==='function'){
-    const r = await buySongCore(id, price);
-    if(r && r.already){ alert('You already bought this - check Library'); location.href='library.html'; return; }
-    if(r && r.error){ alert(r.error.message); return; }
-    if(r && r.ok){ alert('✅ Sent! Order '+r.order_id+' waiting for approval.\nAdmin will check EcoCash and unlock your song.'); return; }
-    return;
-  }
+  if(ownedIds.indexOf(String(id))!==-1){ alert('You already bought this - check Library'); location.href='library.html'; return; }
+  const phone = prompt("Enter sending number / Merchant (EcoCash number, e.g. 58xxxxxx):");
+  if(!phone) return;
+  try{
+    const token = await getGrindpayToken();
+    if(!token){ alert('Please login again.'); return; }
+    const r = await fetch(GRINDPAY_URL + '/create-order', {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({song_id: id, payer_phone: phone})});
+    const data = await r.json().catch(function(){ return {}; });
+    if(!r.ok) throw new Error(data.error || 'Could not create order');
+    showPayModal(data);
+  }catch(e){ alert(e.message); }
 }
 document.addEventListener('DOMContentLoaded', async function(){
   const si=document.getElementById('searchInput');
