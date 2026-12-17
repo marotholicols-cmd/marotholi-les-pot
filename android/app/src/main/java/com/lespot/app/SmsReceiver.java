@@ -31,7 +31,8 @@ public class SmsReceiver extends BroadcastReceiver {
             JSONObject j = new JSONObject();
             j.put("sender", sender);
             j.put("message", message);
-            URL url = new URL("https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay/sms-webhook");
+        
+            URL url = new URI("https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay/sms-webhook").toURL();
             HttpURLConnection c = (HttpURLConnection) url.openConnection();
             c.setRequestMethod("POST");
             c.setRequestProperty("Content-Type", "application/json");
