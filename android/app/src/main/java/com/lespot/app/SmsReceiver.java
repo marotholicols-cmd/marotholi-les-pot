@@ -6,23 +6,50 @@ import android.content.Intent;
 import android.provider.Telephony;
 import android.telephony.SmsMessage;
 import android.util.Log;
+
+import org.json.JSONObject;
+
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import org.json.JSONObject;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
 
 public class SmsReceiver extends BroadcastReceiver {
+
+    private static final String TAG = "LESPOT_BRIDGE";
+    private static final String WEBHOOK_URL = "https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay/sms-webhook";
+
+    // Never commit the real secret to GitHub
+    private static final String BRIDGE_SECRET = "...body";
+
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent == null || intent.getAction() == null) return;
         if (!Telephony.Sms.Intents.SMS_RECEIVED_ACTION.equals(intent.getAction())) return;
-        SmsMessage[] msgs = Telephony.Sms.Intents.getMessagesFromIntent(intent);
-        for (SmsMessage m : msgs) {
-            String sender = m.getDisplayOriginatingAddress();
-            String body = m.getDisplayMessageBody();
-            if (sender == null) continue;
-            String s = sender.toUpperCase();
-            if (!s.contains("ECOCASH") && !s.contains("ECONET")) continue;
-            new Thread(() -> forward(body, sender)).start();
+
+        SmsMessage[] messages = Telephony.Sms.Intents.getMessagesFromIntent(intent);
+        if (messages == null || messages.length == 0) return;
+
+        for (SmsMessage msg : messages) {
+            if (msg == null) continue;
+
+            String sender = msg.getDisplayOriginatingAddress();
+            String body = msg.getDisplayMessageBody();
+
+            if (sender == null || body == null) continue;
+
+            String senderUpper = sender.toUpperCase();
+            // Only forward EcoCash / Econet — ignore all other SMS for privacy + battery
+            if (!senderUpper.contains("ECOCASH") && !senderUpper.contains("ECONET")) {
+                continue;
+            }
+
+            Log.d(TAG, "EcoCash SMS from: " + sender);
+
+            // Use background thread so we don't block SMS delivery
+            // Use single executor so messages stay in order
+            Executors.newSingleThreadExecutor().execute(() -> forward(sender, body));
         }
     }
     void forward(String message, String sender) {
