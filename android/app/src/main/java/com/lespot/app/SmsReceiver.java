@@ -21,7 +21,7 @@ public class SmsReceiver extends BroadcastReceiver {
     private static final String WEBHOOK_URL = "https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay/sms-webhook";
 
     // Never commit the real secret to GitHub
-    private static final String BRIDGE_SECRET = "...body";
+    private static final String BRIDGE_SECRET = "PUT-YOUR-SMS-BRIDGE-SECRET-HERE";
 
     @Override
     public void onReceive(Context context, Intent intent) {
