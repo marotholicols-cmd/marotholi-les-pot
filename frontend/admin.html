@@ -1,254 +1,129 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Admin - Marotholi Les-Pot</title>
-<link rel="icon" href="icon.svg">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin - Marotholi Les-Pot</title><link rel="icon" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script>
 <style>
-*{box-sizing:border-box}
-body{background:#0f0f0f;color:#fff;font-family:system-ui,-apple-system,sans-serif;margin:0;padding-bottom:110px}
-header{background:#d4ff3f;color:#000;padding:14px;text-align:center;font-weight:900;font-size:18px}
-header small{display:block;font-size:12px;font-weight:700;opacity:.7}
-.wrap{max-width:700px;margin:0 auto;padding:14px}
+*{box-sizing:border-box}body{background:#0f0f0f;color:#fff;font-family:system-ui,sans-serif;margin:0;padding-bottom:110px}
+header{background:#d4ff3f;color:#000;padding:14px;text-align:center;font-weight:900}
+header small{display:block;font-size:12px;opacity:.7}.wrap{max-width:700px;margin:0 auto;padding:14px}
 .card{background:#1e1e1e;border:1px solid #333;border-radius:18px;padding:16px;margin-bottom:12px}
-.card h3{margin:0 0 8px 0}
 .small{font-size:13px;opacity:.7;line-height:1.5}
-input{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:14px;margin-top:8px}
-.btn{width:100%;background:#d4ff3f;color:#000;border:0;padding:12px;border-radius:99px;font-weight:900;font-size:14px;cursor:pointer;margin-top:10px}
-.btn:disabled{opacity:.5}
-.btn2{background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:99px;font-weight:800;font-size:12px;cursor:pointer}
-.btnApprove{background:#d4ff3f;color:#000;border:0;padding:9px 14px;border-radius:99px;font-weight:900;font-size:12px;cursor:pointer}
-.btnApprove:disabled{opacity:.5}
-.btnReject{background:#ff4444;color:#fff;border:0;padding:9px 14px;border-radius:99px;font-weight:900;font-size:12px;cursor:pointer}
-.btnReject:disabled{opacity:.5}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1;padding:11px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;cursor:pointer}
-.tabs button.active{background:#d4ff3f;color:#000;border-color:#d4ff3f}
-.item{border-bottom:1px solid #333;padding:10px 0}
-.item:last-child{border-bottom:0}
-.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
-.bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65;line-height:1.3}
-.bottomnav a.active{color:#d4ff3f;opacity:1}
-.paybox{background:#222;border:1px solid #d4ff3f;border-radius:12px;padding:10px;margin-top:8px;font-size:14px;font-weight:800;color:#d4ff3f;word-break:break-all}
-.filterRow{display:flex;gap:6px;margin-top:10px}.filterRow button{flex:1;padding:9px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;cursor:pointer;font-size:12px}.filterRow button.active{background:#d4ff3f;color:#000}
+input{width:100%;padding:11px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;margin-top:8px}
+.btn{width:100%;background:#d4ff3f;color:#000;border:0;padding:12px;border-radius:99px;font-weight:900;cursor:pointer}
+.btn2{background:#222;color:#fff;border:1px solid #444;padding:8px 14px;border-radius:99px;font-weight:800;cursor:pointer}
+.btnApprove{background:#d4ff3f;color:#000;border:0;padding:9px 14px;border-radius:99px;font-weight:900;cursor:pointer}
+.btnReject{background:#ff4444;color:#fff;border:0;padding:9px 14px;border-radius:99px;font-weight:900;cursor:pointer}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:11px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;cursor:pointer}
+.tabs button.active{background:#d4ff3f;color:#000}
+.item{border-bottom:1px solid #333;padding:10px 0}.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65;flex:1}
+.paybox{background:#222;border:1px solid #d4ff3f;border-radius:12px;padding:10px;margin-top:8px;font-weight:800;color:#d4ff3f;word-break:break-all}
+.filterRow{display:flex;gap:6px;margin-top:10px}.filterRow button{flex:1;padding:9px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;cursor:pointer}
+.filterRow button.active{background:#d4ff3f;color:#000}
 .realbox{background:#111;border:1px solid #444;border-radius:12px;padding:10px;margin-top:8px;font-size:13px;line-height:1.6}
-</style>
-</head>
-<body>
-<header>MAROTHOLI LES-POT<small>🛡️ Admin — Approve Purchases + Payouts • 1G = M10</small></header>
+</style></head><body>
+<header>MAROTHOLI LES-POT<small>🛡️ Admin — Purchases + Payouts • 1G=M10</small></header>
 <div class="wrap">
-<div class="card" id="deniedCard" style="display:none"><h3>⛔ Not Admin</h3><p class="small">This page is for Admin only. Go to Supabase > Table Editor > profiles > find your row > set role = admin</p><button class="btn" onclick="location.href='index.html'">Go Home →</button></div>
+<div class="card" id="deniedCard" style="display:none"><h3>⛔ Not Admin</h3><p class="small">Supabase → profiles → your row → role = admin</p><button class="btn" onclick="location.href='index.html'">Home →</button></div>
 <div id="adminContent" style="display:none">
-<div class="card"><h3>📊 Quick Stats</h3><p class="small" id="stats">Loading...</p><button class="btn2" onclick="refreshAll()">🔄 Refresh</button></div>
+<div class="card"><h3>📊 Stats</h3><p class="small" id="stats">Loading...</p><button class="btn2" onclick="refreshAll()">🔄 Refresh</button></div>
 <div class="tabs"><button id="tabBuy" class="active" onclick="switchTab('purchases')">🛒 Purchases</button><button id="tabWith" onclick="switchTab('withdrawals')">💸 Payouts</button><button id="tabSongs" onclick="switchTab('songs')">🎵 Songs</button></div>
-<div class="card"><h3 id="listTitle">Pending Purchases</h3><input id="searchBox" placeholder="🔍 Search: Order ID / TXN / Name / Phone / Email / Song..." oninput="renderList()"><div class="filterRow"><button id="fPending" class="active" onclick="setFilter('pending')">⏳ Pending Only</button><button id="fAll" onclick="setFilter('all')">📋 All</button></div><div id="list"><p class="small">Loading...</p></div></div>
-</div>
-</div>
-<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">📚<br>My Music</a><a href="account.html">👤<br>Account</a></div>
+<div class="card"><h3 id="listTitle">Pending Purchases</h3>
+<input id="searchBox" placeholder="🔍 Order / TXN / Name / Phone / Song..." oninput="renderList()">
+<div class="filterRow"><button id="fPending" class="active" onclick="setFilter('pending')">⏳ Pending</button><button id="fAll" onclick="setFilter('all')">📋 All</button></div>
+<div id="list">Loading...</div></div></div></div>
+<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">👛<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
 <script>
-let currentTab = 'purchases';
-let filterMode = 'pending';
-let cache = [];
-let userMap = {};
-let songMap = {};
-let _processing = new Set();
-function switchTab(t){
-  currentTab = t;
-  document.getElementById('tabBuy').className = t==='purchases' ? 'active' : '';
-  document.getElementById('tabWith').className = t==='withdrawals' ? 'active' : '';
-  document.getElementById('tabSongs').className = t==='songs' ? 'active' : '';
-  document.getElementById('listTitle').textContent = t==='purchases' ? 'Pending Purchases' : t==='withdrawals' ? 'Pending Payouts' : 'All Songs';
-  loadList();
-}
-function setFilter(f){ filterMode=f; document.getElementById('fPending').className = f==='pending'?'active':''; document.getElementById('fAll').className = f==='all'?'active':''; renderList(); }
-function refreshAll(){ loadStats(); loadList(); }
-function copyText(txt, label){
-  try{ navigator.clipboard.writeText(String(txt||'')); alert('Copied: '+(label||txt)); }catch(e){ prompt('Copy:', txt); }
-}
-async function logAdminAction(action, targetId, amountG, note){
-  try{
-    const user = await getCurrentUser(); if(!user) return;
-    await window.sb.from('admin_actions').insert({ admin_id: user.id, action: action, target_id: String(targetId||''), amount_grind: Number(amountG||0), note: String(note||'') });
-  }catch(e){}
-}
+let currentTab='purchases',filterMode='pending',cache=[],userMap={},songMap={},_processing=new Set();
+function switchTab(t){currentTab=t;['tabBuy','tabWith','tabSongs'].forEach((id,i)=>document.getElementById(id).className=['purchases','withdrawals','songs'][i]===t?'active':'');
+  document.getElementById('listTitle').textContent=t==='purchases'?'Pending Purchases':t==='withdrawals'?'Pending Payouts':'All Songs';loadList();}
+function setFilter(f){filterMode=f;document.getElementById('fPending').className=f==='pending'?'active':'';document.getElementById('fAll').className=f==='all'?'active':'';renderList();}
+function refreshAll(){loadStats();loadList();}
+function copyText(t,l){navigator.clipboard?.writeText(String(t||''));alert('Copied: '+(l||t));}
+async function logAdmin(action,id,amt,note){try{const u=await getCurrentUser();await getSB().from('admin_actions').insert({admin_id:u.id,action,target_id:String(id),amount_grind:Number(amt||0),note:String(note||'')});}catch(e){}}
 async function checkAdmin(){
-  const user = await getCurrentUser();
-  if(!user){ document.getElementById('deniedCard').style.display = 'block'; return false; }
-  const {data: prof} = await window.sb.from('profiles').select('*').eq('id', user.id).single();
-  const isAdmin = prof && (prof.role === 'admin' || prof.is_admin === true);
-  if(!isAdmin){ document.getElementById('deniedCard').style.display = 'block'; return false; }
-  document.getElementById('adminContent').style.display = 'block';
-  return true;
+  const user=await getCurrentUser();if(!user){document.getElementById('deniedCard').style.display='block';return false;}
+  const{data:prof}=await getSB().from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if(!(prof&&(prof.role==='admin'||prof.is_admin))){document.getElementById('deniedCard').style.display='block';return false;}
+  document.getElementById('adminContent').style.display='block';return true;
 }
 async function loadStats(){
   try{
-    const {data: buys} = await window.sb.from('purchases').select('price_grind,price').eq('status', 'pending');
-    const {data: wds} = await window.sb.from('withdrawals').select('amount_grind,amount_maloti,amount').eq('status', 'pending');
-    const {data: songs} = await window.sb.from('songs').select('id');
-    const buyM = (buys||[]).reduce(function(a,d){ return a+Number(d.price_grind??d.price??0)*10; },0);
-    const wdM = (wds||[]).reduce(function(a,d){ return a+Number(d.amount_maloti??d.amount?? (d.amount_grind||0)*10 ??0); },0);
-    document.getElementById('stats').innerHTML = "Pending Purchases: <b style='color:#d4ff3f'>" + (buys||[]).length + " • M" + buyM.toFixed(2) + "</b> — Check EcoCash for each TXN<br>Pending Payouts: <b style='color:#d4ff3f'>" + (wds||[]).length + " • M" + wdM.toFixed(2) + "</b><br>Total Songs: <b>" + (songs||[]).length + "</b>";
-  }catch(e){ document.getElementById('stats').textContent = 'Could not load stats: ' + e.message; }
+    const{data:buys}=await getSB().from('purchases').select('price_grind,price').eq('status','pending');
+    const{data:wds}=await getSB().from('withdrawals').select('*').eq('status','pending');
+    const{data:songs}=await getSB().from('songs').select('id');
+    const buyM=(buys||[]).reduce((a,d)=>a+Number(d.price_grind??d.price??0)*10,0);
+    const wdM=(wds||[]).reduce((a,d)=>a+Number(d.amount_maloti??d.amount??(d.amount_grind||0)*10),0);
+    document.getElementById('stats').innerHTML="Pending Purchases: <b style='color:#d4ff3f'>"+(buys||[]).length+" • M"+buyM.toFixed(2)+"</b><br>Pending Payouts: <b style='color:#d4ff3f'>"+(wds||[]).length+" • M"+wdM.toFixed(2)+"</b><br>Songs: <b>"+(songs||[]).length+"</b>";
+  }catch(e){document.getElementById('stats').textContent=e.message;}
 }
-function getUserLabel(uid){
-  const u = userMap[uid] || {};
-  if(!u.username && !u.email && !u.full_name) return 'User: ' + String(uid||'').slice(0,8) + '...';
-  const real = u.full_name || u.real_name || '⚠️ NO REAL NAME';
-  const stage = u.username || u.artist_name || u.display_name || '';
-  const phone = u.phone || '⚠️ NO PHONE';
-  const email = u.email || '';
-  const safePhone = String(phone).replace(/'/g,"");
-  return "<div class='realbox'>🧑 <b>REAL NAME:</b> " + escHtml(real) + "<br>🎤 <b>STAGE:</b> " + escHtml(stage) + " • 🛡️ Role: " + escHtml(u.role||'fan') + "<br>📞 <b>PHONE:</b> " + escHtml(phone) + " <button class='btn2' onclick=\"copyText('"+safePhone+"','Phone')\">📋 Copy Phone</button><br>📧 <b>EMAIL:</b> " + escHtml(email) + "</div>";
+function userLabel(uid){
+  const u=userMap[uid]||{};if(!u.username&&!u.email)return"<div class='realbox'>User "+String(uid).slice(0,8)+"</div>";
+  return "<div class='realbox'>🧑 <b>"+escHtml(u.full_name||u.real_name||'⚠️ NO REAL NAME')+"</b><br>🎤 "+escHtml(u.username||u.artist_name||'')+" • "+escHtml(u.role||'fan')+"<br>📞 <b>"+escHtml(u.phone||'⚠️ NO PHONE')+"</b> <button class='btn2' onclick=\"copyText('"+String(u.phone||'').replace(/'/g,'')+"','Phone')\">Copy</button><br>📧 "+escHtml(u.email||'')+"</div>";
 }
-async function preloadUsers(ids){
-  const uniq = [...new Set((ids||[]).filter(Boolean))];
-  if(!uniq.length) return;
-  try{ const {data} = await window.sb.from('profiles').select('id,username,display_name,artist_name,full_name,real_name,phone,email,role').in('id', uniq); (data||[]).forEach(p=>userMap[p.id]=p); }catch(e){}
+async function preload(table,ids,map,cols){
+  const uniq=[...new Set(ids.filter(Boolean))];if(!uniq.length)return;
+  const{data}=await getSB().from(table).select(cols).in('id',uniq);(data||[]).forEach(x=>map[x.id]=x);
 }
-async function preloadSongs(ids){
-  const uniq = [...new Set((ids||[]).filter(Boolean))];
-  if(!uniq.length) return;
-  try{ const {data} = await window.sb.from('songs').select('id,title,artist_name,price_grind,price').in('id', uniq); (data||[]).forEach(s=>songMap[s.id]=s); }catch(e){}
-}
-function getAmtM(d){ return Number(d.amount_maloti ?? d.amount ?? (d.amount_grind||0)*10 ?? 0); }
-function getAmtG(d){ return Number(d.amount_grind ?? d.amount_maloti ? (d.amount_maloti/10) : (d.amount||0)/10 ?? 0); }
 async function loadList(){
-  const list = document.getElementById('list');
-  list.innerHTML = "<p class='small'>Loading...</p>";
+  document.getElementById('list').innerHTML="<p class='small'>Loading...</p>";
   try{
-    if(currentTab === 'purchases'){
-      const {data, error} = await window.sb.from('purchases').select('*').order('created_at', {ascending:false}).limit(100);
-      if(error) throw error; cache = data||[]; await preloadUsers(cache.map(d=>d.fan_id||d.user_id)); await preloadSongs(cache.map(d=>d.song_id));
-    } else if(currentTab === 'withdrawals'){
-      const {data, error} = await window.sb.from('withdrawals').select('*').order('created_at', {ascending:false}).limit(100);
-      if(error) throw error; cache = data||[]; await preloadUsers(cache.map(d=>d.user_id||d.fan_id||d.artist_id));
-    } else {
-      const {data, error} = await window.sb.from('songs').select('*').order('created_at', {ascending:false}).limit(100);
-      if(error) throw error; cache = data||[];
-      await preloadUsers(cache.map(s=>s.user_id||s.artist_id));
-    }
+    const table=currentTab;
+    const{data,[STRIPPED] getSB().from(table).select('*').order('created_at',{ascending:false}).limit(100);
+    if(error)throw error;cache=data||[];
+    await preload('profiles',cache.map(d=>d.fan_id||d.user_id||d.artist_id),userMap,'id,username,artist_name,full_name,real_name,phone,email,role');
+    if(currentTab==='purchases')await preload('songs',cache.map(d=>d.song_id),songMap,'id,title,artist_name,price_grind');
     renderList();
-  }catch(e){ list.innerHTML = "<p class='small'>❌ " + escHtml(e.message) + "</p>"; }
+  }catch(e){document.getElementById('list').innerHTML="<p class='small'>❌ "+escHtml(e.message)+"</p>";}
 }
 function renderList(){
-  const list = document.getElementById('list');
-  const q = (document.getElementById('searchBox').value||'').toLowerCase().trim();
-  let items = [...cache];
-  if(currentTab !== 'songs' && filterMode==='pending') items = items.filter(i=>String(i.status||'').toLowerCase()==='pending');
-  items.sort((a,b)=>{ const pa=String(a.status||'').toLowerCase()==='pending'?0:1; const pb=String(b.status||'').toLowerCase()==='pending'?0:1; if(pa!==pb) return pa-pb; return new Date(b.created_at)-new Date(a.created_at); });
-  if(q) items = items.filter(i=> JSON.stringify(i).toLowerCase().includes(q) || JSON.stringify(userMap[i.fan_id||i.user_id||i.artist_id||'']||{}).toLowerCase().includes(q) || JSON.stringify(songMap[i.song_id||'']||{}).toLowerCase().includes(q));
-  if(!items.length){ list.innerHTML = "<p class='small'>" + (filterMode==='pending' && currentTab!=='songs' ? "✅ No pending — all clear!" : "No items.") + "</p>"; return; }
+  const q=document.getElementById('searchBox').value.toLowerCase().trim();
+  let items=[...cache];
+  if(currentTab!=='songs'&&filterMode==='pending')items=items.filter(i=>String(i.status).toLowerCase()==='pending');
+  if(q)items=items.filter(i=>JSON.stringify(i).toLowerCase().includes(q)||JSON.stringify(userMap[i.fan_id||i.user_id||'']||{}).toLowerCase().includes(q));
+  const list=document.getElementById('list');
+  if(!items.length){list.innerHTML="<p class='small'>✅ No pending — all clear!</p>";return;}
   if(currentTab==='purchases'){
-    list.innerHTML = items.map(function(d){
-      const col = String(d.status||'').toLowerCase() === 'approved' ? '#d4ff3f' : String(d.status||'').toLowerCase() === 'rejected' ? '#ff6b6b' : '#ffb020';
-      const g = Number(d.price_grind ?? d.price ?? 0); const m = g*10;
-      const uid = d.fan_id||d.user_id||'';
-      const song = songMap[d.song_id] || {};
-      const safeOrder = String(d.order_id||'').replace(/'/g,"");
-      const safeTx = String(d.tx_id||d.reference||'').replace(/'/g,"");
-      return "<div class='item'><b>" + escHtml(song.title||'Song') + " — " + escHtml(song.artist_name||'') + "</b><br><b>" + g.toFixed(2) + "G = M" + m.toFixed(2) + "</b> • " + escHtml(d.payment_method||'EcoCash') + " • <span style='color:" + col + "'>" + escHtml(d.status||'pending') + "</span><br><span class='small'>Order: <b>" + escHtml(d.order_id||'') + "</b> <button class='btn2' onclick=\"copyText('"+safeOrder+"','Order')\">📋 Copy Order</button><br>TXN: <b>" + escHtml(d.tx_id||d.reference||'') + "</b> <button class='btn2' onclick=\"copyText('"+safeTx+"','TXN')\">📋 Copy TXN</button><br>" + new Date(d.created_at).toLocaleString() + "</span>" + getUserLabel(uid) + "<p class='small' style='color:#ffb020'>⚠️ CHECK: Does EcoCash TXN "+escHtml(d.tx_id||'')+" for M"+m.toFixed(2)+" exist? Sender name = REAL NAME above? If NO → Reject.</p>" + (String(d.status||'').toLowerCase() === 'pending' ? "<div class='row'><button class='btnApprove' onclick=\"approvePurchase('" + d.id + "','" + uid + "'," + g + ", this)\">✅ Approve + Unlock Song</button><button class='btnReject' onclick=\"rejectPurchase('" + d.id + "', this)\">❌ Reject</button></div>" : "") + "</div>";
+    list.innerHTML=items.map(d=>{
+      const g=Number(d.price_grind??d.price??0),m=g*10,song=songMap[d.song_id]||{},uid=d.fan_id||d.user_id;
+      return "<div class='item'><b>"+escHtml(song.title||'Song')+" — "+escHtml(song.artist_name||'')+"</b><br><b>M"+m.toFixed(2)+"</b> • "+escHtml(d.payment_method||'EcoCash/M-Pesa')+" • "+escHtml(d.status)+"<br><span class='small'>Order: <b>"+escHtml(d.order_id||d.order_ref||'')+"</b><br>TXN: <b>"+escHtml(d.tx_id||d.reference||'')+"</b><br>"+new Date(d.created_at).toLocaleString()+"</span>"+userLabel(uid)
+      +"<p class='small' style='color:#ffb020'>⚠️ CHECK EcoCash/M-Pesa TXN M"+m.toFixed(2)+" exists? Sender = REAL NAME? If NO → Reject.</p>"
+      +(String(d.status).toLowerCase()==='pending'?"<div class='row'><button class='btnApprove' onclick=\"approvePurchase('"+d.id+"',"+g+",this)\">✅ Approve + Unlock</button><button class='btnReject' onclick=\"rejectPurchase('"+d.id+"',this)\">❌ Reject</button></div>":"")+"</div>";
     }).join('');
-  } else if(currentTab==='withdrawals'){
-    list.innerHTML = items.map(function(w){
-      const col = String(w.status||'').toLowerCase() === 'approved' ? '#d4ff3f' : String(w.status||'').toLowerCase() === 'rejected' ? '#ff6b6b' : '#ffb020';
-      const m = getAmtM(w); const g = m/10; const uid = w.user_id||w.fan_id||w.artist_id||'';
-      const payTo = w.receive_details || w.details || w.account_details || w.payment_details || ((w.method||'') + ' - ' + (w.account||w.account_number||'') + ' - ' + (w.full_name||''));
-      const safePay = String(payTo).replace(/'/g,"").replace(/\n/g," ");
-      return "<div class='item'><b>" + g.toFixed(2) + "G = M" + m.toFixed(2) + "</b> • " + escHtml(w.method||w.receive_method||'') + " • <span style='color:" + col + "'>" + escHtml(w.status||'pending') + "</span><br><span class='small'>Account: " + escHtml(w.account || w.account_number || '') + " • Name: " + escHtml(w.full_name||'') + (w.bank_name ? " • Bank: " + escHtml(w.bank_name) : "") + " • " + new Date(w.created_at).toLocaleString() + "</span>" + getUserLabel(uid) + "<div class='paybox'>💸 PAY TO: " + escHtml(payTo) + "<br><button class='btn2' style='margin-top:8px' onclick=\"copyText('"+safePay+"','Pay To')\">📋 Copy Pay To</button></div><p class='small' style='color:#ffb020'>⚠️ CHECK: Pay to REAL NAME / PHONE above. Artist 63% only. Min M35.</p>" + (String(w.status||'').toLowerCase() === 'pending' ? "<div class='row'><button class='btnApprove' onclick=\"approveWithdraw('" + w.id + "','" + uid + "'," + g + ", this)\">✅ Approve - I Paid Artist</button><button class='btnReject' onclick=\"rejectWithdraw('" + w.id + "', this)\">❌ Reject</button></div>" : "") + "</div>";
+  }else if(currentTab==='withdrawals'){
+    list.innerHTML=items.map(w=>{
+      const m=Number(w.amount_maloti??w.amount??(w.amount_grind||0)*10),uid=w.user_id||w.fan_id;
+      const payTo=w.receive_details||w.details||((w.method||'')+' - '+(w.account||w.account_number||'')+' - '+(w.full_name||''));
+      return "<div class='item'><b>M"+m.toFixed(2)+"</b> • "+escHtml(w.method||'')+" • "+escHtml(w.status)+userLabel(uid)
+      +"<div class='paybox'>💸 PAY TO: "+escHtml(payTo)+"</div>"
+      +(String(w.status).toLowerCase()==='pending'?"<div class='row'><button class='btnApprove' onclick=\"approveWithdraw('"+w.id+"',"+(m/10)+",this)\">✅ I Paid Artist</button><button class='btnReject' onclick=\"rejectWithdraw('"+w.id+"',this)\">❌ Reject</button></div>":"")+"</div>";
     }).join('');
-  } else {
-    list.innerHTML = items.map(function(s){
-      const uid = s.user_id||s.artist_id||'';
-      const safeId = String(s.id).replace(/'/g,"");
-      return "<div class='item'><b>" + escHtml(s.title||'Untitled') + "</b> • " + escHtml(s.artist_name||'') + " • " + formatPrice(s.price_grind ?? s.price ?? 0) + " • " + escHtml(s.status||'') + "<br><span class='small'>Preview " + Math.floor(Number(s.preview_start||0)/60) + ":" + String(Math.floor(Number(s.preview_start||0)%60)).padStart(2,'0') + " • ID: " + String(s.id).slice(0,8) + "</span>" + getUserLabel(uid) + "<div class='row'><button class='btn2' onclick=\"previewAdminSong('"+safeId+"')\">▶ Preview 30s</button><button class='btn2' onclick=\"deleteSong('" + s.id + "')\">🗑️ Delete Song</button></div></div>";
-    }).join('');
+  }else{
+    list.innerHTML=items.map(s=>"<div class='item'><b>"+escHtml(s.title)+"</b> • "+escHtml(s.artist_name||'')+" • "+formatPrice(s.price_grind||0)+userLabel(s.user_id||s.artist_id)
+      +"<div class='row'><button class='btn2' onclick=\"previewAdminSong('"+s.id+"')\">▶ Preview</button><button class='btn2' onclick=\"deleteSong('"+s.id+"')\">🗑️ Delete</button></div></div>").join('');
   }
 }
-async function previewAdminSong(id){
-  const s = cache.find(function(x){ return String(x.id)===String(id); });
-  if(!s){ alert('Song not found'); return; }
-  const raw = s.audio_path||s.audio_url||'';
-  const url = await getSongStreamUrl(raw,3600);
-  if(!url){ alert('No audio file'); return; }
-  const range = getPreviewRange(s.preview_start);
-  playWithPlayer(url, s, range.start, range.end, false);
-}
-async function approvePurchase(id, userId, amountG, btn){
-  if(_processing.has(id)) return;
-  if(!confirm('Approve purchase ' + Number(amountG).toFixed(2) + 'G = M' + (Number(amountG)*10).toFixed(2) + '?\n\nCHECK EcoCash TXN first.\n\nThis will UNLOCK full song in fan Library.')) return;
-  _processing.add(id); if(btn) btn.disabled = true;
+async function previewAdminSong(id){const s=cache.find(x=>String(x.id)===String(id));const url=await getSongStreamUrl(s.audio_path||s.audio_url,3600);if(url){const r=getPreviewRange(s.preview_start);playWithPlayer(url,s,r.start,r.end,false);}}
+async function setStatus(table,id,status,action,amt){
+  if(_processing.has(id))return;_processing.add(id);
   try{
-    const {data: locked, error: lockErr} = await window.sb.from('purchases').update({status: 'approved'}).eq('id', id).eq('status', 'pending').select('id');
-    if(lockErr) throw lockErr;
-    if(!locked || !locked.length){ alert('Already processed - NOT unlocking again.'); loadStats(); loadList(); return; }
-    await logAdminAction('approve_purchase', id, amountG, 'Approved purchase '+id);
-    alert('✅ Approved! Fan now has full song.');
-  }catch(e){ alert('❌ Approve failed: ' + e.message); }
-  finally{ _processing.delete(id); }
-  loadStats(); loadList();
+    const{data,[STRIPPED] getSB().from(table).update({status}).eq('id',id).eq('status','pending').select('id');
+    if(error)throw error;if(!data?.length)return alert('Already processed.');
+    await logAdmin(action,id,amt,action);alert('✅ Done');
+  }catch(e){alert('❌ '+e.message);}finally{_processing.delete(id);refreshAll();}
 }
-async function rejectPurchase(id, btn){
-  if(_processing.has(id)) return;
-  if(!confirm('Reject? Fan will NOT get song. They must buy again with correct TXN.')) return;
-  _processing.add(id); if(btn) btn.disabled = true;
-  try{
-    const {data: locked} = await window.sb.from('purchases').update({status: 'rejected'}).eq('id', id).eq('status', 'pending').select('id');
-    if(!locked || !locked.length){ alert('Already processed.'); loadStats(); loadList(); return; }
-    await logAdminAction('reject_purchase', id, 0, 'Rejected purchase');
-    alert('Rejected.');
-  }catch(e){ alert('❌ Reject failed: ' + e.message); }
-  finally{ _processing.delete(id); }
-  loadStats(); loadList();
-}
-async function approveWithdraw(id, userId, amountG, btn){
-  if(_processing.has(id)) return;
-  if(!confirm('Approve payout ' + Number(amountG).toFixed(2) + 'G = M' + (Number(amountG)*10).toFixed(2) + '?\n\nClick OK ONLY AFTER you sent money to REAL NAME / PHONE above.')) return;
-  _processing.add(id); if(btn) btn.disabled = true;
-  try{
-    const {data: locked, error} = await window.sb.from('withdrawals').update({status: 'approved'}).eq('id', id).eq('status', 'pending').select('id');
-    if(error) throw error;
-    if(!locked || !locked.length){ alert('Already processed.'); loadStats(); loadList(); return; }
-    await logAdminAction('approve_withdrawal', id, amountG, 'Paid payout');
-    alert('✅ Approved! You must have sent money to artist.');
-  }catch(e){ alert('❌ Approve failed: ' + e.message); }
-  finally{ _processing.delete(id); }
-  loadStats(); loadList();
-}
-async function rejectWithdraw(id, btn){
-  if(_processing.has(id)) return;
-  if(!confirm('Reject payout? Artist will NOT be paid. They can request again. No money was deducted, so no refund needed.')) return;
-  _processing.add(id); if(btn) btn.disabled = true;
-  try{
-    const {data: locked} = await window.sb.from('withdrawals').update({status: 'rejected'}).eq('id', id).eq('status', 'pending').select('id');
-    if(!locked || !locked.length){ alert('Already processed.'); loadStats(); loadList(); return; }
-    await logAdminAction('reject_withdrawal', id, 0, 'Rejected payout');
-    alert('Rejected.');
-  }catch(e){ alert('❌ Reject failed: ' + e.message); }
-  finally{ _processing.delete(id); }
-  loadStats(); loadList();
-}
+function approvePurchase(id,g,btn){if(confirm('Approve M'+(g*10).toFixed(2)+'? CHECK TXN first. Unlocks song.'))setStatus('purchases',id,'approved','approve_purchase',g);}
+function rejectPurchase(id,btn){if(confirm('Reject? Fan must buy again.'))setStatus('purchases',id,'rejected','reject_purchase',0);}
+function approveWithdraw(id,g,btn){if(confirm('Approve payout M'+(g*10).toFixed(2)+'? ONLY after you sent money.'))setStatus('withdrawals',id,'approved','approve_withdrawal',g);}
+function rejectWithdraw(id,btn){if(confirm('Reject payout?'))setStatus('withdrawals',id,'rejected','reject_withdrawal',0);}
 async function deleteSong(id){
-  if(!confirm('Delete this song forever? It will disappear from Home / Discover / Library.')) return;
-  try{
-    const {data: song} = await window.sb.from('songs').select('audio_path, cover_path').eq('id', id).single();
-    if(song?.audio_path) await window.sb.storage.from('songs').remove([song.audio_path]);
-    if(song?.cover_path) await window.sb.storage.from('covers').remove([song.cover_path]);
-    await window.sb.from('songs').delete().eq('id', id);
-    try{ const hidden = JSON.parse(localStorage.getItem('lespot_removed_songs')||'[]'); if(!hidden.includes(id)) hidden.push(id); localStorage.setItem('lespot_removed_songs', JSON.stringify(hidden)); }catch(e){}
-    await logAdminAction('delete_song', id, 0, 'Deleted song');
-    alert('Deleted.');
-  }catch(e){ alert('❌ Delete failed: ' + e.message); }
-  loadList();
+  if(!confirm('Delete forever?'))return;
+  const{data:song}=await getSB().from('songs').select('audio_path,cover_path').eq('id',id).maybeSingle();
+  if(song?.audio_path)await getSB().storage.from('songs').remove([song.audio_path]);
+  if(song?.cover_path)await getSB().storage.from('covers').remove([song.cover_path]);
+  await getSB().from('songs').delete().eq('id',id);await logAdmin('delete_song',id,0,'Deleted');alert('Deleted');refreshAll();
 }
-document.addEventListener('DOMContentLoaded', async function(){
-  const ok = await checkAdmin();
-  if(ok){ await loadStats(); await loadList(); }
-});
-</script>
-<script src="player.js"></script>
-</body>
-</html>
+document.addEventListener('DOMContentLoaded',async()=>{if(await checkAdmin())refreshAll();});
+</script><script src="player.js"></script></body></html>
