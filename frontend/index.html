@@ -56,10 +56,8 @@ input{width:100%;padding:13px 14px;border-radius:99px;border:1px solid #333;back
 <button class="chip" onclick="setGenre('House',this)">House</button>
 <button class="chip" onclick="setGenre('Famo',this)">Famo</button>
 <button class="chip" onclick="setGenre('R&B',this)">R&amp;B</button></div>
-<p class="small">Preview 30s • Buy = Full • EcoCash +266 6... • M-Pesa +266 5...</p>
-<p class="count" id="songCount"></p></div>
+<p class="small">Preview 30s • EcoCash +266 6... • M-Pesa +266 5...</p><p class="count" id="songCount"></p></div>
 <div id="songList"><div class="skel"></div><div class="skel"></div></div></div>
-
 <div class="player" id="playerBar"><div class="player-top"><img id="playerCover" src="icon.svg">
 <div class="meta"><b id="playerTitle">No song</b><span id="playerArtist">Marotholi Les-Pot</span></div>
 <div class="controls"><button class="mini" onclick="playPrevSong()">⏮</button><button id="playerBtn" onclick="togglePlayer()">▶</button><button class="mini" onclick="playNextSong()">⏭</button><button class="stop" onclick="stopPlayer()">✕</button></div></div>
@@ -67,19 +65,18 @@ input{width:100%;padding:13px 14px;border-radius:99px;border:1px solid #333;back
 <div class="ptime"><span id="playerCurrent">0:00</span><span id="playerTotal">0:30</span></div></div>
 <audio id="mainAudio" preload="none" playsinline></audio>
 <div class="bottomnav"><a href="index.html" class="active">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">👛<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
-
 <script>
 let allSongs=[],ownedIds=[],currentGenre='',searchTimer=null;window.allSongs=allSongs;
 const GRINDPAY_URL="https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay";
 const MERCHANT_CODE="128235",MPESA_TILL="656877";
-function setGenre(g,btn){currentGenre=g;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));btn?.classList.add('active');renderHome();}
-function coverFor(s){if(s._coverUrl)return s._coverUrl;try{const c=getCoverUrl(s.cover_url||s.cover_path||'');if(c&&!c.includes('undefined'))return c;}catch(e){}return'icon.svg';}
+function setGenre(g,btn){currentGenre=g;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));if(btn)btn.classList.add('active');renderHome();}
+function coverFor(s){if(s._coverUrl)return s._coverUrl;try{const c=getCoverUrl(s.cover_url||s.cover_path||'');if(c&&c.indexOf('undefined')===-1)return c;}catch(e){}return'icon.svg';}
 function renderHome(){
   const q=document.getElementById('searchInput').value.toLowerCase().trim();
-  let songs=allSongs.filter(s=>(!q||((s.title||'')+' '+(s.artist_name||s.artist||'')+' '+(s.genre||'')).toLowerCase().includes(q))&&(!currentGenre||String(s.genre||'').toLowerCase().includes(currentGenre.toLowerCase())));
+  let songs=allSongs.filter(s=>(!q||((s.title||'')+' '+(s.artist_name||s.artist||'')+' '+(s.genre||'')).toLowerCase().indexOf(q)>-1)&&(!currentGenre||String(s.genre||'').toLowerCase().indexOf(currentGenre.toLowerCase())>-1));
   document.getElementById('songCount').textContent=songs.length+' songs';
   document.getElementById('songList').innerHTML=songs.length?songs.map(s=>{
-    const owned=ownedIds.includes(String(s.id)),price=Number(s.price_grind||s.price||0.5),priceM=(price*10).toFixed(2);
+    const owned=ownedIds.indexOf(String(s.id))>-1,price=Number(s.price_grind||s.price||0.5),priceM=(price*10).toFixed(2);
     return "<div class='song'><img src='"+coverFor(s)+"' onerror=\"this.src='icon.svg'\"><div class='meta'><b>"+escHtml(s.title)+"</b><span class='sub'>"+escHtml(s.artist_name||s.artist||'')+" • "+escHtml(s.genre||'')+" • M"+priceM+"</span><div class='row'><button class='play' onclick=\"previewSong('"+s.id+"')\">▶ Preview 30s</button>"
     +(owned?"<button class='owned' onclick=\"location.href='library.html'\">✅ Owned</button>":"<button onclick=\"buySong('"+s.id+"',"+price+")\">Buy M"+priceM+"</button>")
     +"<button class='share' onclick=\"shareSongLink('"+s.id+"','"+String(s.title||'').replace(/'/g,'')+"','"+String(s.artist_name||'').replace(/'/g,'')+"')\">🔗</button></div></div></div>";
@@ -87,10 +84,11 @@ function renderHome(){
 }
 async function loadHome(){
   try{
-    try{const u=await getCurrentUser();if(u){const{data}=await getSB().from('purchases').select('song_id').eq('fan_id',u.id).eq('status','approved');ownedIds=(data||[]).map(p=>String(p.song_id));}}catch(e){}
-    const{data,[STRIPPED] getSB().from('songs').select('*').order('created_at',{ascending:false});if(error)throw error;
-    let rows=(data||[]).filter(s=>!isRemovedSong(s.id));
-    const pub=rows.filter(s=>['published','approved','active'].includes(String(s.status||'').toLowerCase()));
+    try{const u=await getCurrentUser();if(u){const r1=await getSB().from('purchases').select('song_id').eq('fan_id',u.id).eq('status','approved');ownedIds=(r1.data||[]).map(p=>String(p.song_id));}}catch(e){}
+    const res=await getSB().from('songs').select('*').order('created_at',{ascending:false});
+    if(res.error)throw res.error;
+    let rows=(res.data||[]).filter(s=>!isRemovedSong(s.id));
+    const pub=rows.filter(s=>['published','approved','active'].indexOf(String(s.status||'').toLowerCase())>-1);
     allSongs=(rows.some(s=>s.status)&&pub.length)?pub:rows;window.allSongs=allSongs;
     await Promise.all(allSongs.map(async s=>{if(s.cover_path||s.cover_url){try{const u=await getCoverDisplayUrl(s.cover_path||s.cover_url,3600);if(u&&u!=='icon.svg')s._coverUrl=u;}catch(e){}}}));
     renderHome();
@@ -98,16 +96,16 @@ async function loadHome(){
 }
 async function previewSong(id){
   const s=allSongs.find(x=>String(x.id)===String(id));if(!s)return;
-  setQueue?.(allSongs,allSongs.findIndex(x=>String(x.id)===String(id)));
+  if(typeof setQueue==='function')setQueue(allSongs,allSongs.findIndex(x=>String(x.id)===String(id)));
   const url=await getSongStreamUrl(s.audio_path||s.audio_url||'',3600);if(!url)return alert('❌ No audio');
   const r=getPreviewRange(s.preview_start);playWithPlayer(url,s,r.start,r.end,false);
 }
 window.previewSong=previewSong;
-function seekPlayer(e){const r=document.getElementById('playerProgress').getBoundingClientRect();seekToPct?.((e.clientX-r.left)/r.width);}
+function seekPlayer(e){const r=document.getElementById('playerProgress').getBoundingClientRect();if(typeof seekToPct==='function')seekToPct((e.clientX-r.left)/r.width);}
 async function buySong(id,price){
   if(!await requireLogin())return;
-  if(ownedIds.includes(String(id)))return location.href='library.html';
-  document.getElementById('payModal')?.remove();
+  if(ownedIds.indexOf(String(id))>-1)return location.href='library.html';
+  const old=document.getElementById('payModal');if(old)old.remove();
   const box=document.createElement('div');box.id='payModal';
   box.innerHTML="<div class='pm'><h2>Choose Payment</h2><p>M"+(price*10).toFixed(2)+"</p>"
   +"<button class='choice' style='background:#00a859' onclick=\"startBuy('"+id+"','ecocash')\">🟢 EcoCash +266 6...</button>"
@@ -116,15 +114,15 @@ async function buySong(id,price){
   document.body.appendChild(box);
 }
 async function startBuy(id,method){
-  const raw=prompt(method==='mpesa'?"YOUR M-Pesa number +266 5.......\nExample: 57881234":"YOUR EcoCash number +266 6.......\nExample: 62881234");
+  const raw=prompt(method==='mpesa'?"YOUR M-Pesa +266 5....... Example: 57881234":"YOUR EcoCash +266 6....... Example: 62881234");
   if(!raw)return;
   const phone=String(raw).replace(/\D/g,'').replace(/^266/,'');
-  if(method==='ecocash'&&!/^6\d{7}$/.test(phone))return alert('❌ EcoCash must start with 6\nExample 62881234\n5... is M-Pesa');
-  if(method==='mpesa'&&!/^5\d{7}$/.test(phone))return alert('❌ M-Pesa must start with 5\nExample 57881234\n6... is EcoCash');
+  if(method==='ecocash'&&!/^6\d{7}$/.test(phone))return alert('❌ EcoCash must start with 6. Example 62881234. 5... is M-Pesa');
+  if(method==='mpesa'&&!/^5\d{7}$/.test(phone))return alert('❌ M-Pesa must start with 5. Example 57881234. 6... is EcoCash');
   try{const data=await createGrindOrder(id,phone,method);showPayModal(data,method);}catch(e){alert(e.message);}
 }
 function showPayModal(data,method){
-  document.getElementById('payModal')?.remove();
+  const old=document.getElementById('payModal');if(old)old.remove();
   const amount=Number(data.amount_lsl).toFixed(2),ref=data.order_ref,isMpesa=method==='mpesa';
   const dial=isMpesa?'tel:'+encodeURIComponent('*111#'):'tel:'+encodeURIComponent('*199*4*1*128235*'+String(Number(data.amount_lsl))+'*'+ref+'#');
   const box=document.createElement('div');box.id='payModal';
