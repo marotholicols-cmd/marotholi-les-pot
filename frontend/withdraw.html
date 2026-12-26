@@ -1,195 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Artist Payout - Marotholi Les-Pot</title>
-<link rel="icon" href="icon.svg">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Artist Payout - Marotholi Les-Pot</title><link rel="icon" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script>
 <style>
-body{background:#0f0f0f;color:#fff;font-family:system-ui,-apple-system,sans-serif;margin:0;padding-bottom:110px}
-header{background:#d4ff3f;color:#000;padding:14px;text-align:center;font-weight:900;font-size:18px}
-header small{display:block;font-size:12px;font-weight:700;opacity:.7}
-.wrap{max-width:560px;margin:0 auto;padding:14px}
+*{box-sizing:border-box}body{background:#0f0f0f;color:#fff;font-family:system-ui,sans-serif;margin:0;padding-bottom:110px}
+header{background:#d4ff3f;color:#000;padding:14px;text-align:center;font-weight:900}
+header small{display:block;font-size:12px;opacity:.7}.wrap{max-width:560px;margin:0 auto;padding:14px}
 .card{background:#1e1e1e;border:1px solid #333;border-radius:18px;padding:16px;margin-bottom:12px}
-.card h3{margin:0 0 8px 0}
 label{display:block;font-size:13px;opacity:.8;margin:12px 0 4px}
-input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:15px}
-.btn{width:100%;background:#d4ff3f;color:#000;border:0;padding:13px;border-radius:99px;font-weight:900;font-size:15px;cursor:pointer;margin-top:14px}
-.btn:disabled{opacity:.5}
-.btn2{width:100%;background:#222;color:#fff;border:1px solid #444;padding:12px;border-radius:99px;font-weight:800;font-size:14px;cursor:pointer;margin-top:8px}
-.small{font-size:13px;opacity:.7;line-height:1.5}
-.msg{margin-top:10px;font-size:14px;min-height:20px}.msg.error{color:#ff6b6b}.msg.ok{color:#d4ff3f}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:15px}
+.btn{width:100%;background:#d4ff3f;color:#000;border:0;padding:13px;border-radius:99px;font-weight:900;cursor:pointer;margin-top:14px}
+.btn:disabled{opacity:.5}.small{font-size:13px;opacity:.7;line-height:1.5}
+.msg{margin-top:10px;min-height:20px}.msg.error{color:#ff6b6b}.msg.ok{color:#d4ff3f}
 .method{border:1px solid #333;border-radius:14px;padding:12px;margin-top:8px;cursor:pointer}
 .method.active{border-color:#d4ff3f;background:#222}
-.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 0}
-.bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65;line-height:1.3}
-.bottomnav a.active{color:#d4ff3f;opacity:1}
-</style>
-</head>
-<body>
-<header>MAROTHOLI LES-POT<small>💸 Artist Payout • Min M35 • Artists Only • 1G = M10 • Songs from M5.00</small></header>
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65;flex:1}
+</style></head><body>
+<header>MAROTHOLI LES-POT<small>💸 Artist Payout • Min M35 • Friday</small></header>
 <div class="wrap">
-<div class="card"><h3>🎤 My Artist Earnings (63%)</h3><p style="font-size:28px;font-weight:900;margin:4px 0" id="bal">Loading...</p><p class="small" id="balM"></p><p class="small" id="balBreak"></p><p class="small">Fans cannot withdraw. Only artists can request payout for songs they already sold. Min <b style="color:#d4ff3f">M35</b> — Paid by Admin on Friday after sales are checked.</p></div>
-<div class="card">
-<h3>How Do You Want To Be Paid?</h3>
-<p class="small">Pick ANY — all are open.</p>
-<div id="methods"></div>
-<label style="margin-top:14px">Amount in Maloti (M) — Min M35</label>
-<input id="amountG" type="number" step="0.01" min="35" placeholder="e.g. 35">
-<p class="small" id="amountM">M35.00 minimum</p>
-<label id="accountLabel">Your EcoCash Number</label>
-<input id="account" placeholder="e.g. 6288...">
-<label>Your Full Name (must match account / card)</label>
-<input id="fullName" placeholder="e.g. Thabo Mokoena">
-<label>Bank Name (only if you picked BANK)</label>
-<input id="bankName" placeholder="e.g. Standard Lesotho / FNB / Nedbank / PostBank - leave empty if not BANK">
-<button class="btn" id="submitBtn" onclick="submitWithdraw()">Request Artist Payout →</button>
-<p class="msg" id="msg"></p>
-<p class="small">No balance deducted on request. Admin checks your sold songs first. If sales match, Admin pays you Friday. If not, request is rejected. You get 63% of sales. 1G = M10 • 0.5G = M5.00 • 20G = M200.</p>
-</div>
-<div class="card"><h3>📋 My Payout Requests</h3><div id="list"><p class="small">Loading...</p></div></div>
-</div>
-<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">📚<br>My Music</a><a href="account.html">👤<br>Account</a></div>
+<div class="card"><h3>🎤 Earnings (63%)</h3><p style="font-size:28px;font-weight:900" id="bal">Loading...</p>
+<p class="small" id="balM"></p><p class="small" id="balBreak"></p>
+<p class="small">Artists only. Min <b style="color:#d4ff3f">M35</b>.</p></div>
+<div class="card"><h3>How to be paid?</h3><div id="methods"></div>
+<label>Amount (M) — Min M35</label><input id="amountM" type="number" step="0.01" min="35" placeholder="35">
+<p class="small" id="amountHint"></p>
+<label id="accountLabel">EcoCash Number</label><input id="account" placeholder="58xxxxxx">
+<label>Full Name (must match account)</label><input id="fullName" placeholder="First Last">
+<label>Bank Name (only BANK)</label><input id="bankName" placeholder="Standard / FNB / Nedbank / PostBank">
+<button class="btn" id="submitBtn" onclick="submitWithdraw()">Request Payout →</button>
+<p class="msg" id="msg"></p><p class="small">Admin checks sales, pays Friday.</p></div>
+<div class="card"><h3>📋 My Requests</h3><div id="list">Loading...</div></div></div>
+<div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">👛<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
 <script>
-let myEarningsM = 0;
-let myAvailableM = 0;
-let myPaidM = 0;
-let myPendingM = 0;
-let selectedMethod = 'ecocash';
-let _submitting = false;
-const METHODS = [
-  {id:'ecocash',name:'EcoCash',hint:'Mobile Money',label:'Your EcoCash Number',placeholder:'e.g. 6288...'},
-  {id:'mpesa',name:'M-Pesa',hint:'Mobile Money',label:'Your M-Pesa Number',placeholder:'e.g. 5088...'},
-  {id:'bank',name:'BANK',hint:'Any Bank - Standard / FNB / Nedbank / PostBank',label:'Your Bank Account Number',placeholder:'e.g. 1234567890'},
-  {id:'visa',name:'VISA',hint:'Visa Card',label:'Your Visa Card Number',placeholder:'e.g. 4111...'},
-  {id:'postbank',name:'PostBank',hint:'PostBank Account',label:'Your PostBank Account Number',placeholder:'e.g. 1040...'}
+let myAvailableM=0,selectedMethod='ecocash',_submitting=false;
+const METHODS=[
+ {id:'ecocash',name:'EcoCash',label:'Your EcoCash Number',ph:'58xxxxxx'},
+ {id:'mpesa',name:'M-Pesa',label:'Your M-Pesa Number',ph:'57xxxxxx'},
+ {id:'bank',name:'BANK',label:'Bank Account Number',ph:'1234567890'},
+ {id:'postbank',name:'PostBank',label:'PostBank Account',ph:'1040...'}
 ];
-function renderMethods(){
-  document.getElementById('methods').innerHTML = METHODS.map(function(m){
-    return "<div class='method' id='m_" + m.id + "' onclick=\"selectMethod('" + m.id + "')\"><b>✅ " + m.name + "</b> • <span class='small'>" + m.hint + "</span></div>";
-  }).join('');
-  selectMethod('ecocash');
-}
-function selectMethod(id){
-  selectedMethod = id;
-  document.querySelectorAll('.method').forEach(function(el){ el.classList.remove('active'); });
-  const el = document.getElementById('m_' + id); if(el) el.classList.add('active');
-  const m = METHODS.find(function(x){ return x.id === id; });
-  document.getElementById('accountLabel').textContent = m.label;
-  document.getElementById('account').placeholder = m.placeholder;
-  document.getElementById('account').value = '';
-}
-document.getElementById('amountG').addEventListener('input', function(){
-  const m = Number(this.value || 0);
-  document.getElementById('amountM').textContent = "M" + m.toFixed(2) + " • " + (m/10).toFixed(2) + "G worth • Available: M" + myAvailableM.toFixed(2);
-});
+function renderMethods(){document.getElementById('methods').innerHTML=METHODS.map(m=>"<div class='method' id='m_"+m.id+"' onclick=\"selectMethod('"+m.id+"')\"><b>✅ "+m.name+"</b></div>").join('');selectMethod('ecocash');}
+function selectMethod(id){selectedMethod=id;document.querySelectorAll('.method').forEach(e=>e.classList.remove('active'));document.getElementById('m_'+id)?.classList.add('active');
+  const m=METHODS.find(x=>x.id===id);document.getElementById('accountLabel').textContent=m.label;document.getElementById('account').placeholder=m.ph;}
+document.getElementById('amountM').addEventListener('input',e=>{document.getElementById('amountHint').textContent='M'+Number(e.target.value||0).toFixed(2)+' • Available M'+myAvailableM.toFixed(2);});
 async function loadBal(){
-  try{
-    const user = await getCurrentUser(); if(!user) return;
-    let ids=[];
-    try{ const r1=await window.sb.from('songs').select('id').eq('user_id',user.id); (r1.data||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); }); }catch(e){}
-    try{ const r2=await window.sb.from('songs').select('id').eq('artist_id',user.id); (r2.data||[]).forEach(function(s){ if(!ids.includes(s.id)) ids.push(s.id); }); }catch(e){}
-    let totalM=0, count=0;
-    if(ids.length){
-      const {data:p}=await window.sb.from('purchases').select('price_grind,price').in('song_id',ids).eq('status','approved');
-      (p||[]).forEach(function(x){ totalM += Number(x.price_grind ?? x.price ?? 0)*10; count++; });
-    }
-    myEarningsM = totalM*0.63;
-    // FIXED: subtract Paid + Pending so artist can't double-withdraw
-    let paidM=0, pendingM=0;
-    try{
-      const {data: w} = await window.sb.from('withdrawals').select('*').eq('user_id', user.id);
-      (w||[]).forEach(function(x){
-        const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
-        const st = String(x.status||'').toLowerCase();
-        if(st==='approved') paidM+=amt;
-        if(st==='pending') pendingM+=amt;
-      });
-      const {data: w2} = await window.sb.from('withdrawals').select('*').eq('fan_id', user.id);
-      (w2||[]).forEach(function(x){
-        if((w||[]).some(function(y){ return String(y.id)===String(x.id); })) return;
-        const amt = Number(x.amount_maloti ?? x.amount ?? (x.amount_grind||0)*10 ?? 0);
-        const st = String(x.status||'').toLowerCase();
-        if(st==='approved') paidM+=amt;
-        if(st==='pending') pendingM+=amt;
-      });
-    }catch(e){}
-    myPaidM = paidM; myPendingM = pendingM;
-    myAvailableM = Math.max(0, myEarningsM - paidM - pendingM);
-    document.getElementById('bal').textContent = "M" + myAvailableM.toFixed(2) + " Available";
-    document.getElementById('balM').textContent = "Sold "+count+" songs • Total sales M"+totalM.toFixed(2)+" • Your 63% ALL-TIME = M"+myEarningsM.toFixed(2);
-    document.getElementById('balBreak').innerHTML = "Already paid: <b>M"+paidM.toFixed(2)+"</b> • Pending payout: <b>M"+pendingM.toFixed(2)+"</b> • <b style='color:#d4ff3f'>Available NOW: M"+myAvailableM.toFixed(2)+"</b>";
-    try{ const {data:prof} = await window.sb.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle(); if(prof){ if(prof.full_name) document.getElementById('fullName').value=prof.full_name; if(prof.phone && !document.getElementById('account').value) document.getElementById('account').value=prof.phone; } }catch(e){}
-    if(count===0){ document.getElementById('balM').textContent += " • You have no songs sold yet. Upload a song first - fans cannot use this page."; }
-  }catch(e){
-    document.getElementById('bal').textContent = 'Error';
-    document.getElementById('balM').textContent = e.message;
-  }
+  const user=await getCurrentUser();if(!user)return;
+  const e=await getArtistEarnings(user.id);myAvailableM=e.availableM;
+  document.getElementById('bal').textContent='M'+e.availableM.toFixed(2)+' Available';
+  document.getElementById('balM').textContent='Your 63% ALL-TIME M'+e.earnedM.toFixed(2);
+  document.getElementById('balBreak').innerHTML='Paid M'+e.paidM.toFixed(2)+' • Pending M'+e.pendingM.toFixed(2);
+  const{data:prof}=await getSB().from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle();
+  if(prof?.full_name)document.getElementById('fullName').value=prof.full_name;
+  if(prof?.phone&&!document.getElementById('account').value)document.getElementById('account').value=prof.phone;
 }
 async function loadList(){
-  const user = await getCurrentUser();
-  if(!user){ document.getElementById('list').innerHTML = "<p class='small'>Login to see payout requests.</p>"; return; }
-  try{
-    let data=null;
-    let r = await window.sb.from('withdrawals').select('*').eq('user_id', user.id).order('created_at', {ascending:false});
-    if(r.data && r.data.length) data=r.data;
-    else {
-      let r2 = await window.sb.from('withdrawals').select('*').eq('fan_id', user.id).order('created_at', {ascending:false});
-      if(r2.data && r2.data.length) data=r2.data; else if(!r.error) data=r.data; else throw r.error;
-    }
-    if(!data || !data.length){ document.getElementById('list').innerHTML = "<p class='small'>No payout requests yet.</p>"; return; }
-    document.getElementById('list').innerHTML = data.map(function(w){
-      const col = String(w.status||'').toLowerCase() === 'approved' ? '#d4ff3f' : String(w.status||'').toLowerCase() === 'rejected' ? '#ff6b6b' : '#ffb020';
-      const m = Number(w.amount_maloti ?? w.amount ?? (w.amount_grind ? w.amount_grind*10 : 0) ?? 0);
-      const meth = w.receive_details || w.method || w.receive_method || '';
-      return "<div style='border-bottom:1px solid #333;padding:8px 0'><b>M" + m.toFixed(2) + "</b> • " + escHtml(meth) + " • <span style='color:" + col + "'>" + escHtml(w.status||'pending') + "</span><br><span class='small'>" + escHtml(w.account || w.account_number || '') + (w.bank_name ? " • Bank: " + escHtml(w.bank_name) : "") + " • " + escHtml(w.full_name||'') + " • " + new Date(w.created_at).toLocaleDateString() + "</span></div>";
-    }).join('');
-  }catch(e){
-    document.getElementById('list').innerHTML = "<p class='small'>Could not load: " + escHtml(e.message) + "</p>";
-  }
+  const user=await getCurrentUser();if(!user)return;
+  const{data}=await getSB().from('withdrawals').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+  document.getElementById('list').innerHTML=data?.length?data.map(w=>{
+    const m=Number(w.amount_maloti??w.amount??(w.amount_grind||0)*10);
+    return "<div style='border-bottom:1px solid #333;padding:8px 0'><b>M"+m.toFixed(2)+"</b> • "+escHtml(w.method||'')+" • "+escHtml(w.status)+"<br><span class='small'>"+escHtml(w.account||'')+" • "+new Date(w.created_at).toLocaleDateString()+"</span></div>";
+  }).join(''):"<p class='small'>No requests yet.</p>";
 }
 async function submitWithdraw(){
-  if(_submitting) return;
-  const user = await requireLogin(); if(!user) return;
-  const msg = document.getElementById('msg');
-  const btn = document.getElementById('submitBtn');
-  const amountM = Number(document.getElementById('amountG').value || 0);
-  const account = document.getElementById('account').value.trim();
-  const fullName = document.getElementById('fullName').value.trim();
-  const bankName = document.getElementById('bankName').value.trim();
-  if(!amountM || amountM < 35){ msg.textContent = 'Min payout is M35'; msg.className = 'msg error'; return; }
-  // FIXED: check against Available, not Total Earned
-  if(amountM > myAvailableM){ msg.textContent = 'Not enough AVAILABLE. You have M' + myAvailableM.toFixed(2) + ' available (Earned M'+myEarningsM.toFixed(2)+' - Paid M'+myPaidM.toFixed(2)+' - Pending M'+myPendingM.toFixed(2)+')'; msg.className = 'msg error'; return; }
-  if(!account || account.length < 5 || !fullName){ msg.textContent = 'Fill account/card number (5+ digits) + full name'; msg.className = 'msg error'; return; }
-  if(selectedMethod === 'bank' && !bankName){ msg.textContent = 'For BANK, please fill Bank Name'; msg.className = 'msg error'; return; }
-  if(!confirm('Request artist payout M' + amountM.toFixed(2) + ' via ' + selectedMethod.toUpperCase() + ' to ' + account + '?\n\nAdmin will check your sales and pay Friday.')) return;
-  _submitting=true; btn.disabled = true;
-  msg.textContent = 'Submitting...'; msg.className = 'msg';
+  if(_submitting)return;
+  const user=await requireLogin();if(!user)return;
+  const msg=document.getElementById('msg'),amountM=Number(document.getElementById('amountM').value||0),
+  account=document.getElementById('account').value.trim(),fullName=document.getElementById('fullName').value.trim(),bankName=document.getElementById('bankName').value.trim();
+  const fail=t=>{msg.textContent=t;msg.className='msg error';};
+  if(amountM<35)return fail('Min M35');
+  if(amountM>myAvailableM)return fail('Only M'+myAvailableM.toFixed(2)+' available');
+  if(account.length<5||!fullName)return fail('Fill account + full name');
+  if(selectedMethod==='bank'&&!bankName)return fail('Fill Bank Name');
+  if(!confirm('Request M'+amountM.toFixed(2)+' via '+selectedMethod.toUpperCase()+' to '+account+'?'))return;
+  _submitting=true;document.getElementById('submitBtn').disabled=true;
   try{
-    const {data: p1} = await window.sb.from('withdrawals').select('id').eq('user_id', user.id).eq('status', 'pending').limit(1);
-    if(p1 && p1.length){ throw new Error('You already have a PENDING payout. Wait for Admin first.'); }
-    const receiveDetails = selectedMethod.toUpperCase() + ' - ' + account + ' - ' + fullName + (bankName ? ' - Bank: ' + bankName : '');
-    const payload = {user_id: user.id, fan_id: user.id, artist_id: user.id, amount_grind: amountM/10, amount_maloti: amountM, amount: amountM, method: selectedMethod, receive_method: selectedMethod, receive_details: receiveDetails, details: receiveDetails, account_details: receiveDetails, payment_details: receiveDetails, account: account, account_number: account, full_name: fullName, bank_name: bankName, status: 'pending', type:'artist_payout'};
-    let {error} = await window.sb.from('withdrawals').insert(payload).select('id').maybeSingle();
-    if(error){
-      const r2 = await window.sb.from('withdrawals').insert({user_id: user.id, amount_grind: amountM/10, amount_maloti: amountM, receive_details: receiveDetails, method: selectedMethod, account: account, full_name: fullName, status: 'pending', type:'artist_payout'}).select('id').maybeSingle();
-      if(r2.error) throw r2.error;
-    }
-    msg.textContent = '✅ Request sent! M' + amountM.toFixed(2) + ' - Admin will check sales and pay Friday via ' + selectedMethod.toUpperCase(); msg.className = 'msg ok';
-    document.getElementById('amountG').value = '';
-    document.getElementById('account').value = '';
-    await loadBal();
-    loadList();
-  }catch(e){
-    msg.textContent = '❌ ' + e.message; msg.className = 'msg error';
-  } finally {
-    _submitting=false; btn.disabled = false;
-  }
+    const{data:pend}=await getSB().from('withdrawals').select('id').eq('user_id',user.id).eq('status','pending').limit(1);
+    if(pend?.length)throw new Error('Already have PENDING payout. Wait for Admin.');
+    const details=selectedMethod.toUpperCase()+' - '+account+' - '+fullName+(bankName?' - '+bankName:'');
+    const payload={user_id:user.id,fan_id:user.id,artist_id:user.id,amount_grind:amountM/10,amount_maloti:amountM,amount:amountM,method:selectedMethod,receive_method:selectedMethod,receive_details:details,account,account_number:account,full_name:fullName,bank_name:bankName,status:'pending',type:'artist_payout'};
+    let{error}=await getSB().from('withdrawals').insert(payload);
+    if(error){const r=await getSB().from('withdrawals').insert({user_id:user.id,amount_grind:amountM/10,amount_maloti:amountM,receive_details:details,method:selectedMethod,account,full_name:fullName,status:'pending'});if(r.error)throw r.error;}
+    msg.textContent='✅ Sent! Admin pays Friday.';msg.className='msg ok';
+    await loadBal();loadList();
+  }catch(e){fail('❌ '+e.message);}finally{_submitting=false;document.getElementById('submitBtn').disabled=false;}
 }
-document.addEventListener('DOMContentLoaded', async function(){ renderMethods(); await loadBal(); await loadList(); });
-</script>
-<script src="player.js"></script>
-</body>
-</html>
+document.addEventListener('DOMContentLoaded',async()=>{renderMethods();await loadBal();loadList();});
+</script><script src="player.js"></script></body></html>
