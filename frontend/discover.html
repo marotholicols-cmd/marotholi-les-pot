@@ -6,20 +6,20 @@
 <script src="app.js"></script><script src="grindpay.js"></script>
 <link rel="stylesheet" href="style.css">
 <style>
-*{box-sizing:border-box}body{background:#0b0b0b;color:#fff;font-family:system-ui,-apple-system,sans-serif;margin:0;padding-bottom:190px}
-header{background:#d4ff3f;color:#000;padding:12px 14px 10px;text-align:center;font-weight:900;font-size:18px;position:sticky;top:0;z-index:20}
-header small{display:block;font-size:11px;font-weight:700;opacity:.7;margin-top:2px}
-.wrap{max-width:680px;margin:0 auto;padding:12px 14px}.card{background:#171717;border:1px solid #2a2a2a;border-radius:20px;padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 8px;font-size:17px}input,select{width:100%;padding:13px 14px;border-radius:99px;border:1px solid #333;background:#111;color:#fff;font-size:15px;outline:none}
-.small{font-size:13px;opacity:.7;line-height:1.5}.btn{width:100%;background:#d4ff3f;color:#000;border:0;padding:13px;border-radius:99px;font-weight:900;cursor:pointer}
+*{box-sizing:border-box}body{background:#0b0b0b;color:#fff;font-family:system-ui,sans-serif;margin:0;padding-bottom:190px}
+header{background:#d4ff3f;color:#000;padding:12px;text-align:center;font-weight:900;font-size:18px;position:sticky;top:0;z-index:20}
+header small{display:block;font-size:11px;opacity:.7}.wrap{max-width:680px;margin:0 auto;padding:12px 14px}
+.card{background:#171717;border:1px solid #2a2a2a;border-radius:20px;padding:14px;margin-bottom:12px}
+input,select{width:100%;padding:13px 14px;border-radius:99px;border:1px solid #333;background:#111;color:#fff;font-size:15px;outline:none}
+.small{font-size:13px;opacity:.7}.btn{width:100%;background:#d4ff3f;color:#000;border:0;padding:13px;border-radius:99px;font-weight:900;cursor:pointer}
 .song{background:#171717;border:1px solid #2a2a2a;border-radius:20px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
 .song img{width:64px;height:64px;border-radius:14px;object-fit:cover;background:#333;flex-shrink:0}
 .song .meta{flex:1;min-width:0}.song .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.song .meta .sub{font-size:12px;opacity:.65;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.row{display:flex;gap:6px;margin-top:10px}.row button{flex:1;padding:10px 8px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+.song .meta .sub{font-size:12px;opacity:.65;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:6px;margin-top:10px}.row button{flex:1;padding:10px 8px;border-radius:99px;border:1px solid #444;background:#222;color:#fff;font-weight:800;cursor:pointer}
 .row button.play{background:#d4ff3f;color:#000}.row button.share{flex:0 0 42px}.row button.owned{background:#1a2e1a;color:#d4ff3f}.row button.liked{border-color:#ff4d6d;color:#ff4d6d}
-.player{position:fixed;left:10px;right:10px;bottom:74px;background:#1c1c1c;border:1px solid #d4ff3f;border-radius:20px;padding:10px;z-index:50;display:none}.player.show{display:block}
-.player-top{display:flex;gap:10px;align-items:center}.player img{width:50px;height:50px;border-radius:12px;object-fit:cover}
+.player{position:fixed;left:10px;right:10px;bottom:74px;background:#1c1c1c;border:1px solid #d4ff3f;border-radius:20px;padding:10px;z-index:50;display:none}
+.player.show{display:block}.player-top{display:flex;gap:10px;align-items:center}.player img{width:50px;height:50px;border-radius:12px;object-fit:cover}
 .player .meta{flex:1;min-width:0}.player .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.player .meta span{font-size:12px;opacity:.7}
 .player .controls{display:flex;gap:6px}.player button{background:#d4ff3f;color:#000;border:0;width:42px;height:42px;border-radius:99px;font-weight:900;cursor:pointer}
 .player button.mini,.player button.stop{background:#2a2a2a;color:#fff;width:36px;height:36px}
@@ -27,15 +27,16 @@ header small{display:block;font-size:11px;font-weight:700;opacity:.7;margin-top:
 .ptime{display:flex;justify-content:space-between;font-size:11px;opacity:.6;margin-top:5px}
 .bottomnav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:40}
 .bottomnav a{color:#fff;text-decoration:none;font-size:11px;font-weight:700;text-align:center;opacity:.65;flex:1}.bottomnav a.active{color:#d4ff3f;opacity:1}
-.filters{display:flex;gap:8px;margin-top:10px}.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;margin-top:10px}
-.chip{flex-shrink:0;padding:9px 14px;border-radius:99px;border:1px solid #333;background:#1a1a1a;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
-.chip.active{background:#d4ff3f;color:#000}.count{font-size:12px;opacity:.6;margin-top:8px}
-.section{margin:14px 0 4px}.hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;margin-top:10px}
+.chip{flex-shrink:0;padding:9px 14px;border-radius:99px;border:1px solid #333;background:#1a1a1a;color:#fff;font-weight:800;cursor:pointer}
+.chip.active{background:#d4ff3f;color:#000}.count{font-size:12px;opacity:.6}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .hcard{flex:0 0 140px;background:#171717;border:1px solid #2a2a2a;border-radius:18px;padding:10px;cursor:pointer}
-.hcard img{width:100%;aspect-ratio:1/1;border-radius:14px;object-fit:cover;display:block}
+.hcard img{width:100%;aspect-ratio:1/1;border-radius:14px;object-fit:cover}
 .hcard b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px}
 .hcard span{font-size:11px;opacity:.65;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.skel{height:88px;border-radius:20px;background:#1a1a1a;margin-bottom:10px}.badge{display:inline-block;background:#d4ff3f;color:#000;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:800;margin-top:6px}
+.skel{height:88px;border-radius:20px;background:#1a1a1a;margin-bottom:10px}
+.badge{display:inline-block;background:#d4ff3f;color:#000;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:800;margin-top:6px}
 #payModal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
 #payModal .pm{background:#fff;color:#111;border-radius:16px;padding:20px;max-width:380px;width:100%;text-align:center}
 #payModal .box{background:#f4f4f4;border-radius:12px;padding:12px;text-align:left;line-height:1.9}
@@ -47,7 +48,7 @@ header small{display:block;font-size:11px;font-weight:700;opacity:.7;margin-top:
 </style></head><body>
 <header>MAROTHOLI LES-POT<small>🎵 Discover</small></header>
 <div class="wrap"><div class="card"><h3>🔍 Find Music</h3>
-<input id="searchInput" placeholder="Search songs, artists..." autocomplete="off">
+<input id="searchInput" placeholder="Search songs, artists...">
 <div class="chips">
 <button class="chip active" onclick="setGenre('',this)">All 🔥</button>
 <button class="chip" onclick="setGenre('Hip Hop',this)">Hip Hop</button>
@@ -57,16 +58,17 @@ header small{display:block;font-size:11px;font-weight:700;opacity:.7;margin-top:
 <button class="chip" onclick="setGenre('House',this)">House</button>
 <button class="chip" onclick="setGenre('Famo',this)">Famo</button>
 <button class="chip" onclick="setGenre('R&B',this)">R&amp;B</button></div>
-<div class="filters"><select id="genreFilter" style="display:none"><option value="">All</option><option>Hip Hop</option><option>Amapiano</option><option>Afrobeat</option><option>Gospel</option><option>House</option><option>Famo</option><option>R&amp;B</option></select>
-<select id="sortFilter" onchange="renderDiscover()"><option value="new">Newest First 🔥</option><option value="price-low">Price: Low to High</option><option value="price-high">Price: High to Low</option><option value="title">A - Z</option></select></div>
-<p class="small">Preview 30s • Buy = Full song • EcoCash + M-Pesa</p><p class="count" id="songCount"></p></div>
+<select id="genreFilter" style="display:none"><option value="">All</option><option>Hip Hop</option><option>Amapiano</option><option>Afrobeat</option><option>Gospel</option><option>House</option><option>Famo</option><option>R&amp;B</option></select>
+<select id="sortFilter" onchange="renderDiscover()" style="margin-top:8px"><option value="new">Newest 🔥</option><option value="price-low">Price Low</option><option value="price-high">Price High</option><option value="title">A-Z</option></select>
+<p class="small">Preview 30s • EcoCash +266 6... • M-Pesa +266 5...</p><p class="count" id="songCount"></p></div>
 <div id="sections" style="display:none">
-<div class="section"><h3>🔥 Trending in Lesotho</h3><div class="hscroll" id="trendingRow"></div></div>
-<div class="section"><h3>✨ New Drops</h3><div class="hscroll" id="newRow"></div></div>
-<div class="section"><h3>❤️ Your Likes</h3><div class="hscroll" id="likesRow"></div></div></div>
-<div id="songList"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+<h3>🔥 Trending</h3><div class="hscroll" id="trendingRow"></div>
+<h3>✨ New Drops</h3><div class="hscroll" id="newRow"></div>
+<h3>❤️ Your Likes</h3><div class="hscroll" id="likesRow"></div></div>
+<div id="songList"><div class="skel"></div><div class="skel"></div></div></div>
 
-<div class="player" id="playerBar"><div class="player-top"><img id="playerCover" src="icon.svg"><div class="meta"><b id="playerTitle">No song playing</b><span id="playerArtist">Marotholi Les-Pot</span></div>
+<div class="player" id="playerBar"><div class="player-top"><img id="playerCover" src="icon.svg">
+<div class="meta"><b id="playerTitle">No song</b><span id="playerArtist">Marotholi Les-Pot</span></div>
 <div class="controls"><button class="mini" onclick="playPrevSong()">⏮</button><button id="playerBtn" onclick="togglePlayer()">▶</button><button class="mini" onclick="playNextSong()">⏭</button><button class="stop" onclick="stopPlayer()">✕</button></div></div>
 <div class="progress" id="playerProgress" onclick="seekPlayer(event)"><i id="playerProgressFill"></i></div>
 <div class="ptime"><span id="playerCurrent">0:00</span><span id="playerTotal">0:30</span></div></div>
@@ -74,72 +76,68 @@ header small{display:block;font-size:11px;font-weight:700;opacity:.7;margin-top:
 <div class="bottomnav"><a href="index.html">🏠<br>Home</a><a href="discover.html" class="active">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">👛<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
 
 <script>
-let allSongs=[],ownedIds=[],searchTimer=null;
-window.allSongs=allSongs;
-function setGenre(g,btn){document.getElementById('genreFilter').value=g;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));if(btn)btn.classList.add('active');renderDiscover();}
+let allSongs=[],ownedIds=[],searchTimer=null;window.allSongs=allSongs;
+function setGenre(g,btn){document.getElementById('genreFilter').value=g;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));btn?.classList.add('active');renderDiscover();}
 function coverFor(s){if(s._coverUrl)return s._coverUrl;try{const c=getCoverUrl(s.cover_url||s.cover_path||'');if(c&&!c.includes('undefined'))return c;}catch(e){}return'icon.svg';}
-function filteredDiscover(){
-  const q=document.getElementById('searchInput').value.toLowerCase().trim(),genre=document.getElementById('genreFilter').value,sort=document.getElementById('sortFilter').value;
-  let songs=allSongs.slice();
-  if(q)songs=songs.filter(s=>((s.title||'')+' '+(s.artist_name||s.artist||'')+' '+(s.genre||'')).toLowerCase().includes(q));
-  if(genre)songs=songs.filter(s=>String(s.genre||'').toLowerCase().includes(genre.toLowerCase()));
-  if(sort==='price-low')songs.sort((a,b)=>Number(a.price_grind||a.price||0)-Number(b.price_grind||b.price||0));
-  if(sort==='price-high')songs.sort((a,b)=>Number(b.price_grind||b.price||0)-Number(a.price_grind||a.price||0));
-  if(sort==='title')songs.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||'')));
-  return songs;
-}
 function renderDiscover(){
-  const songs=filteredDiscover(),q=document.getElementById('searchInput').value.trim(),genre=document.getElementById('genreFilter').value;
+  const q=document.getElementById('searchInput').value.toLowerCase().trim(),genre=document.getElementById('genreFilter').value,sort=document.getElementById('sortFilter').value;
+  let songs=allSongs.filter(s=>(!q||((s.title||'')+' '+(s.artist_name||s.artist||'')).toLowerCase().includes(q))&&(!genre||String(s.genre||'').toLowerCase().includes(genre.toLowerCase())));
+  if(sort==='price-low')songs.sort((a,b)=>Number(a.price_grind||0)-Number(b.price_grind||0));
+  if(sort==='price-high')songs.sort((a,b)=>Number(b.price_grind||0)-Number(a.price_grind||0));
+  if(sort==='title')songs.sort((a,b)=>String(a.title).localeCompare(String(b.title)));
   document.getElementById('sections').style.display=(!q&&!genre)?'block':'none';
   if(!q&&!genre)renderSections();
-  document.getElementById('songCount').textContent=songs.length+' songs'+(genre?' • '+genre:'');
-  const listEl=document.getElementById('songList');
-  if(!songs.length){listEl.innerHTML="<div class='card'>No songs found.</div>";return;}
-  listEl.innerHTML=songs.map(s=>{
+  document.getElementById('songCount').textContent=songs.length+' songs';
+  document.getElementById('songList').innerHTML=songs.length?songs.map(s=>{
     const owned=ownedIds.includes(String(s.id)),price=Number(s.price_grind||s.price||0.5),priceM=(price*10).toFixed(2),liked=(window.__liked||[]).includes(String(s.id));
-    return "<div class='song'><img src='"+coverFor(s)+"' loading='lazy' onerror=\"this.src='icon.svg'\"><div class='meta'><b>"+escHtml(s.title)+"</b><span class='sub'>"+escHtml(s.artist_name||s.artist||'')+" • "+escHtml(s.genre||'')+" • M"+priceM+"</span><div class='row'><button class='play' onclick=\"previewSong('"+s.id+"')\">▶ Preview 30s</button>"
+    return "<div class='song'><img src='"+coverFor(s)+"' onerror=\"this.src='icon.svg'\"><div class='meta'><b>"+escHtml(s.title)+"</b><span class='sub'>"+escHtml(s.artist_name||s.artist||'')+" • "+escHtml(s.genre||'')+" • M"+priceM+"</span><div class='row'><button class='play' onclick=\"previewSong('"+s.id+"')\">▶ Preview</button>"
     +(owned?"<button class='owned' onclick=\"location.href='library.html'\">✅ Owned</button>":"<button onclick=\"buySong('"+s.id+"',"+price+")\">Buy M"+priceM+"</button>")
-    +"<button class='share' onclick=\"shareSongLink('"+s.id+"','"+String(s.title||'').replace(/'/g,'')+"','"+String(s.artist_name||s.artist||'').replace(/'/g,'')+"')\">🔗</button>"
+    +"<button class='share' onclick=\"shareSongLink('"+s.id+"','"+String(s.title||'').replace(/'/g,'')+"','"+String(s.artist_name||'').replace(/'/g,'')+"')\">🔗</button>"
     +"<button class='share "+(liked?'liked':'')+"' onclick=\"toggleLikeDiscover('"+s.id+"')\">"+(liked?'❤️':'🤍')+"</button></div></div></div>";
-  }).join('');
+  }).join(''):"<div class='card'>No songs found.</div>";
 }
 function renderSections(){
-  const mk=(list,id)=>{const el=document.getElementById(id);el.innerHTML=list.length?list.map(s=>"<div class='hcard' onclick=\"previewSong('"+s.id+"')\"><img src='"+coverFor(s)+"' onerror=\"this.src='icon.svg'\"><b>"+escHtml(s.title)+"</b><span>"+escHtml(s.artist_name||s.artist||'')+"</span><span class='badge'>M"+(Number(s.price_grind||s.price||0.5)*10).toFixed(2)+" ▶</span></div>").join(''):"<div class='small'>No songs yet.</div>";};
-  mk(allSongs.slice(0,8),'trendingRow');mk(allSongs.slice(0,8),'newRow');mk(allSongs.filter(s=>(window.__liked||[]).includes(String(s.id))).slice(0,8),'likesRow');
+  const mk=(list,id)=>document.getElementById(id).innerHTML=list.length?list.map(s=>"<div class='hcard' onclick=\"previewSong('"+s.id+"')\"><img src='"+coverFor(s)+"' onerror=\"this.src='icon.svg'\"><b>"+escHtml(s.title)+"</b><span>"+escHtml(s.artist_name||'')+"</span><span class='badge'>M"+(Number(s.price_grind||0.5)*10).toFixed(2)+" ▶</span></div>").join(''):"<div class='small'>No songs yet.</div>";
+  mk(allSongs.slice(0,8),'trendingRow');mk(allSongs.slice(0,8),'newRow');mk(allSongs.filter(s=>(window.__liked||[]).includes(String(s.id))),'likesRow');
 }
-function toggleLikeDiscover(id){let likes=JSON.parse(localStorage.getItem('lespot_likes')||'[]');likes=likes.includes(String(id))?likes.filter(x=>x!==String(id)):[...likes,String(id)];localStorage.setItem('lespot_likes',JSON.stringify(likes));window.__liked=likes;renderDiscover();}
+function toggleLikeDiscover(id){let l=JSON.parse(localStorage.getItem('lespot_likes')||'[]');l=l.includes(String(id))?l.filter(x=>x!==String(id)):[...l,String(id)];localStorage.setItem('lespot_likes',JSON.stringify(l));window.__liked=l;renderDiscover();}
 async function loadDiscover(){
   try{
     try{const u=await getCurrentUser();if(u){const{data}=await getSB().from('purchases').select('song_id').eq('fan_id',u.id).eq('status','approved');ownedIds=(data||[]).map(p=>String(p.song_id));}}catch(e){}
     window.__liked=JSON.parse(localStorage.getItem('lespot_likes')||'[]');
-    const{data,error}=await getSB().from('songs').select('*').order('created_at',{ascending:false});if(error)throw error;
+    const{data,[STRIPPED] getSB().from('songs').select('*').order('created_at',{ascending:false});if(error)throw error;
     let rows=(data||[]).filter(s=>!isRemovedSong(s.id));
     const pub=rows.filter(s=>['published','approved','active'].includes(String(s.status||'').toLowerCase()));
     allSongs=(rows.some(s=>s.status)&&pub.length)?pub:rows;window.allSongs=allSongs;
     await Promise.all(allSongs.map(async s=>{if(s.cover_path||s.cover_url){try{const u=await getCoverDisplayUrl(s.cover_path||s.cover_url,3600);if(u&&u!=='icon.svg')s._coverUrl=u;}catch(e){}}}));
     renderDiscover();
-  }catch(e){document.getElementById('songList').innerHTML="<div class='card'>❌ "+escHtml(e.message)+"<br><button class='btn' onclick='loadDiscover()'>Try Again</button></div>";}
+  }catch(e){document.getElementById('songList').innerHTML="<div class='card'>❌ "+escHtml(e.message)+"</div>";}
 }
 async function previewSong(id){
   const s=allSongs.find(x=>String(x.id)===String(id));if(!s)return;
-  if(typeof setQueue==='function')setQueue(allSongs,allSongs.findIndex(x=>String(x.id)===String(id)));
-  const url=await getSongStreamUrl(s.audio_path||s.audio_url||'',3600);if(!url){alert('❌ No audio file');return;}
+  setQueue?.(allSongs,allSongs.findIndex(x=>String(x.id)===String(id)));
+  const url=await getSongStreamUrl(s.audio_path||s.audio_url||'',3600);if(!url)return alert('❌ No audio');
   const r=getPreviewRange(s.preview_start);playWithPlayer(url,s,r.start,r.end,false);
 }
 window.previewSong=previewSong;
-function seekPlayer(e){const rect=document.getElementById('playerProgress').getBoundingClientRect();if(typeof seekToPct==='function')seekToPct((e.clientX-rect.left)/rect.width);}
-
-/* BUY - same as index, EcoCash 128235 + M-Pesa 656877 */
+function seekPlayer(e){const r=document.getElementById('playerProgress').getBoundingClientRect();seekToPct?.((e.clientX-r.left)/r.width);}
 async function buySong(id,price){
-  const user=await requireLogin();if(!user)return;
-  if(ownedIds.includes(String(id))){location.href='library.html';return;}
+  if(!await requireLogin())return;
+  if(ownedIds.includes(String(id)))return location.href='library.html';
   document.getElementById('payModal')?.remove();
   const box=document.createElement('div');box.id='payModal';
-  box.innerHTML="<div class='pm'><h2>Choose Payment</h2><p>M"+(price*10).toFixed(2)+"</p><button class='choice' style='background:#00a859' onclick=\"startBuy('"+id+"','ecocash')\">🟢 Pay EcoCash</button><button class='choice' style='background:#e60000' onclick=\"startBuy('"+id+"','mpesa')\">🔴 Pay M-Pesa</button><button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button></div>";
+  box.innerHTML="<div class='pm'><h2>Choose Payment</h2><p>M"+(price*10).toFixed(2)+"</p>"
+  +"<button class='choice' style='background:#00a859' onclick=\"startBuy('"+id+"','ecocash')\">🟢 EcoCash +266 6...</button>"
+  +"<button class='choice' style='background:#e60000' onclick=\"startBuy('"+id+"','mpesa')\">🔴 M-Pesa +266 5...</button>"
+  +"<button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button></div>";
   document.body.appendChild(box);
 }
 async function startBuy(id,method){
-  const phone=prompt(method==='mpesa'?"Enter YOUR M-Pesa number:":"Enter YOUR EcoCash number:");if(!phone)return;
+  const raw=prompt(method==='mpesa'?"YOUR M-Pesa +266 5.......\nExample: 57881234":"YOUR EcoCash +266 6.......\nExample: 62881234");
+  if(!raw)return;
+  const phone=String(raw).replace(/\D/g,'').replace(/^266/,'');
+  if(method==='ecocash'&&!/^6\d{7}$/.test(phone))return alert('❌ EcoCash must start with 6\n62881234\n5... is M-Pesa');
+  if(method==='mpesa'&&!/^5\d{7}$/.test(phone))return alert('❌ M-Pesa must start with 5\n57881234\n6... is EcoCash');
   try{const data=await createGrindOrder(id,phone,method);showPayModal(data,method);}catch(e){alert(e.message);}
 }
 function showPayModal(data,method){
@@ -147,22 +145,23 @@ function showPayModal(data,method){
   const amount=Number(data.amount_lsl).toFixed(2),ref=data.order_ref,isMpesa=method==='mpesa';
   const dial=isMpesa?'tel:'+encodeURIComponent('*111#'):'tel:'+encodeURIComponent('*199*4*1*128235*'+String(Number(data.amount_lsl))+'*'+ref+'#');
   const box=document.createElement('div');box.id='payModal';
-  box.innerHTML="<div class='pm'><h2>Pay with "+(isMpesa?'M-Pesa':'EcoCash')+"</h2><p>"+escHtml(data.song_title||'')+"</p><div class='box'>Merchant: <b>"+(isMpesa?'656877':'Marotholi Lespot MSU')+"</b><br>Amount: <b>M"+amount+"</b><br>Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div><a class='dial"+(isMpesa?' mpesa':'')+"' href='"+dial+"'>📞 TAP TO PAY M"+amount+"</a>"
-  +(isMpesa?"<p><b>*111# → M-Pesa → Pay Merchant → 656877 → M"+amount+" → Ref "+ref+" → PIN</b></p>":"<p><b>Tap → Dial → PIN → 1 Confirm</b></p>")
-  +"<button class='paid' id='paidBtn'>✅ I've Paid - Unlock</button><button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button><p id='payStatus'></p></div>";
+  box.innerHTML="<div class='pm'><h2>Pay "+(isMpesa?'M-Pesa':'EcoCash')+"</h2><p>"+escHtml(data.song_title||'')+"</p>"
+  +"<div class='box'>Merchant: <b>"+(isMpesa?'656877':'Marotholi Lespot MSU')+"</b><br>Amount: <b>M"+amount+"</b><br>Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div>"
+  +"<a class='dial"+(isMpesa?' mpesa':'')+"' href='"+dial+"'>📞 TAP TO PAY M"+amount+"</a>"
+  +(isMpesa?"<p><b>*111# → Pay Merchant → 656877 → M"+amount+" → Ref "+ref+" → PIN</b></p>":"<p><b>Tap → Dial → PIN → 1 Confirm</b></p>")
+  +"<button class='paid' id='paidBtn'>✅ I've Paid</button><button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button><p id='payStatus'></p></div>";
   document.body.appendChild(box);
   document.getElementById('paidBtn').onclick=async()=>{
     const el=document.getElementById('payStatus');el.textContent='Checking...';
     const s=await checkGrindOrder(data.order_id);
     if(s.status==='paid'){box.remove();alert('Unlocked!');location.href='library.html';}
-    else el.textContent='Not yet - wait for SMS. Status: '+(s.status||'pending');
+    else el.textContent='Not yet. '+(s.status||'pending');
   };
 }
 document.addEventListener('DOMContentLoaded',async()=>{
   document.getElementById('searchInput').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(renderDiscover,180);});
-  const audio=document.getElementById('mainAudio');
-  audio.addEventListener('timeupdate',()=>{const d=audio.duration||30;document.getElementById('playerProgressFill').style.width=Math.min(100,audio.currentTime/d*100)+'%';document.getElementById('playerCurrent').textContent=fmtTime(audio.currentTime);document.getElementById('playerTotal').textContent=fmtTime(d);});
+  const a=document.getElementById('mainAudio');
+  a.addEventListener('timeupdate',()=>{const d=a.duration||30;document.getElementById('playerProgressFill').style.width=Math.min(100,a.currentTime/d*100)+'%';document.getElementById('playerCurrent').textContent=fmtTime(a.currentTime);document.getElementById('playerTotal').textContent=fmtTime(d);});
   await loadDiscover();
-  const songId=new URLSearchParams(location.search).get('song');if(songId)setTimeout(()=>previewSong(songId),500);
 });
 </script><script src="player.js"></script></body></html>
