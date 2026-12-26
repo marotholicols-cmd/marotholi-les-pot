@@ -1,5 +1,5 @@
 // grindpay.js - helper only, buySong lives in index.html - DO NOT define buySong here
-// Marotholi Les-Pot - EcoCash + M-Pesa - v2
+// Marotholi Les-Pot - EcoCash +266 6... + M-Pesa +266 5... - v3
 window.GRINDPAY_URL = "https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay";
 window.MERCHANT_CODE = "128235";
 window.MPESA_TILL = "656877";
@@ -31,15 +31,31 @@ window.copyGrindText = function(t, btn){
   if(btn){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},1200);}
 };
 
+window.cleanLesothoPhone = function(phone){
+  return String(phone||'').replace(/\D/g,'').replace(/^266/,'');
+};
+
+window.validatePayPhone = function(phone, method){
+  const clean = window.cleanLesothoPhone(phone);
+  if(method === 'ecocash'){
+    if(!/^6\d{7}$/.test(clean)) throw new Error('EcoCash must start with 6 (+266 6...)\nExample: 62881234\n5... is M-Pesa');
+  } else if(method === 'mpesa'){
+    if(!/^5\d{7}$/.test(clean)) throw new Error('M-Pesa must start with 5 (+266 5...)\nExample: 57881234\n6... is EcoCash');
+  } else {
+    if(!/^[56]\d{7}$/.test(clean)) throw new Error('Enter Lesotho number: EcoCash 6... or M-Pesa 5...');
+  }
+  return clean;
+};
+
 window.createGrindOrder = async function(songId, phone, method){
+  method = method || 'ecocash';
+  const clean = window.validatePayPhone(phone, method);
   const token = await window.getGrindpayToken();
   if(!token) throw new Error('Please login again.');
-  const clean = String(phone||'').replace(/\D/g,'').replace(/^266/,'');
-  if(!/^[0-9]{8}$/.test(clean)) throw new Error('Enter valid 8-digit Lesotho number, e.g. 58123456');
   const r = await fetch(window.GRINDPAY_URL + '/create-order', {
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-    body: JSON.stringify({song_id:songId, payer_phone:clean, payment_method:method||'ecocash'})
+    body: JSON.stringify({song_id:songId, payer_phone:clean, payment_method:method})
   });
   const data = await r.json().catch(function(){return{};});
   if(!r.ok) throw new Error(data.error || 'Could not create order');
@@ -56,7 +72,6 @@ window.checkGrindOrder = async function(orderId){
   return await r.json().catch(function(){return{};});
 };
 
-// Used by app.js buySongCore - NOT buySong, safe here
 window.buyWithGrindPay = async function(song, method){
   if(typeof buySong === 'function'){
     const price = Number(song.price_grind || (song.price_maloti ? song.price_maloti/10 : 0.5));
@@ -66,11 +81,6 @@ window.buyWithGrindPay = async function(song, method){
 };
 
 window.payDialLink = function(method, amount, ref){
-  if(method === 'mpesa'){
-    // M-Pesa Lesotho: *111# then Pay Merchant 656877
-    return 'tel:' + encodeURIComponent('*111#');
-  }
-  // EcoCash direct: *199*4*1*128235*AMOUNT*REF#
-  const ussd = '*199*4*1*128235*' + String(Number(amount)) + '*' + ref + '#';
-  return 'tel:' + encodeURIComponent(ussd);
+  if(method === 'mpesa') return 'tel:' + encodeURIComponent('*111#');
+  return 'tel:' + encodeURIComponent('*199*4*1*128235*' + String(Number(amount)) + '*' + ref + '#');
 };
