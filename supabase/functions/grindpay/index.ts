@@ -54,6 +54,10 @@ function validPhone(phone: string) {
   return /^266[256]\d{7}$/.test(normalizePhone(phone));
 }
 
+function validEcoCashPhone(phone: string) {
+  return /^2666\d{7}$/.test(normalizePhone(phone));
+}
+
 function generateRef() {
   return "LES" + Math.floor(100000 + Math.random() * 900000).toString();
 }
@@ -214,8 +218,8 @@ serve(async (req) => {
       return json({ error: "Invalid payment method" }, 400, origin);
     }
     if (!songId) return json({ error: "song_id required" }, 400, origin);
-    if (!validPhone(payer)) {
-      return json({ error: "Invalid sending number. Enter your EcoCash number." }, 400, origin);
+    if (!validEcoCashPhone(payer)) {
+      return json({ error: "EcoCash numbers must be Lesotho +266 6 followed by 7 digits." }, 400, origin);
     }
 
     const { data: song, error: songError } = await admin
@@ -265,7 +269,7 @@ serve(async (req) => {
     }
     if (!order) return json({ error: "Retry - could not generate order" }, 500, origin);
 
-    const amountText = amount.toFixed(2);
+    const amountText = amount.toFixed(2).replace(/\.?0+$/, "");
     const ussd = paymentMethod === "mpesa"
       ? "*111#"
       : `*199*4*1*${MERCHANT_CODE}*${amountText}*${order.order_ref}#`;

@@ -38,7 +38,7 @@ window.cleanLesothoPhone = function(phone){
 window.validatePayPhone = function(phone, method){
   const clean = window.cleanLesothoPhone(phone);
   if(method === 'ecocash'){
-    if(!/^6\d{7}$/.test(clean)) throw new Error('EcoCash must start with 6 (+266 6...)\nExample: 62881234\n5... is M-Pesa');
+    if(!/^6\d{7}$/.test(clean)) throw new Error('EcoCash numbers must be Lesotho +266 6 followed by 7 digits.\nExample: +266 62881234');
   } else if(method === 'mpesa'){
     if(!/^5\d{7}$/.test(clean)) throw new Error('M-Pesa must start with 5 (+266 5...)\nExample: 57881234\n6... is EcoCash');
   } else {

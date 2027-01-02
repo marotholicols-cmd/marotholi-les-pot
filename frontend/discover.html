@@ -133,11 +133,11 @@ async function buySong(id,price){
   document.body.appendChild(box);
 }
 async function startBuy(id,method){
-  const raw=prompt(method==='mpesa'?"YOUR M-Pesa +266 5....... Example: 57881234":"YOUR EcoCash +266 6....... Example: 62881234");
+  if(method!=='ecocash')return alert('Only EcoCash (+266 6...) checkout is available right now.');
+  const raw=prompt("Enter your EcoCash number: +266 6xxxxxxx (example: +266 62881234)");
   if(!raw)return;
-  const phone=String(raw).replace(/\D/g,'').replace(/^266/,'');
-  if(method==='ecocash'&&!/^6\d{7}$/.test(phone))return alert('❌ EcoCash must start with 6. 62881234. 5... is M-Pesa');
-  if(method==='mpesa'&&!/^5\d{7}$/.test(phone))return alert('❌ M-Pesa must start with 5. 57881234. 6... is EcoCash');
+  let phone;
+  try{phone=window.validatePayPhone(raw,'ecocash');}catch(error){alert(error.message);return;}
   try{const data=await createGrindOrder(id,phone,method);showPayModal(data,method);}catch(e){alert(e.message);}
 }
 function showPayModal(data,method){
@@ -148,7 +148,7 @@ function showPayModal(data,method){
   box.innerHTML="<div class='pm'><h2>Pay "+(isMpesa?'M-Pesa':'EcoCash')+"</h2><p>"+escHtml(data.song_title||'')+"</p>"
   +"<div class='box'>Merchant: <b>"+(isMpesa?escHtml(data.merchant_code||window.MPESA_TILL):escHtml(data.merchant_name||'Marotholi Lespot MSU'))+"</b><br>Amount: <b>M"+amount+"</b><br>Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div>"
   +"<a class='dial"+(isMpesa?' mpesa':'')+"' href='"+dial+"'>📞 TAP TO PAY M"+amount+"</a>"
-  +(isMpesa?"<p><b>*111# → M-Pesa → Pay Merchant → "+window.MPESA_TILL+" → M"+amount+" → Ref "+ref+" → PIN</b></p>":"<p><b>Tap → Dial → PIN → 1 Confirm</b></p>")
+  +(isMpesa?"<p><b>*111# → M-Pesa → Pay Merchant → "+window.MPESA_TILL+" → M"+amount+" → Ref "+ref+" → PIN</b></p>":"<p><b>Tap the green Call button to run the code. Amount M"+amount+"; use order reference "+ref+". Enter your EcoCash PIN and confirm.</b></p>")
   +"<button class='paid' id='paidBtn'>✅ I've Paid</button><button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button><p id='payStatus'></p></div>";
   document.body.appendChild(box);
   document.getElementById('paidBtn').onclick=async()=>{
