@@ -4,9 +4,9 @@ const SUPABASE_URL = "https://mmkxiniybctmgoozaecp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_wWhjXCZ4JWfGlCIG95kzPg_WXqzfVDP";
 window.SUPABASE_URL=SUPABASE_URL; window.SUPABASE_KEY=SUPABASE_KEY; window.SUPABASE_ANON_KEY=SUPABASE_KEY;
 window.LESPOT_VERSION='v4.2-pay-per-song';
-window.GRINDPAY_URL="https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay";
+window.GRINDPAY_URL=SUPABASE_URL+"/functions/v1/grindpay";
 window.MERCHANT_CODE="128235";
-window.MPESA_TILL="PUT_YOUR_MPESA_TILL_HERE";
+window.MPESA_TILL="656877";
 
 const REMOVED_SONG_IDS=['4f924d31-8873-4ec4-befc-f0d7b2a3d697'];
 window.REMOVED_SONG_IDS=REMOVED_SONG_IDS;

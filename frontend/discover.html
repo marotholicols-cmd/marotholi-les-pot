@@ -45,6 +45,7 @@ input,select{width:100%;padding:13px 14px;border-radius:99px;border:1px solid #3
 #payModal .dial.mpesa{background:#e60000}#payModal .paid{width:100%;padding:14px;border-radius:12px;background:#111;color:#fff;border:0}
 #payModal .close{width:100%;padding:10px;margin-top:8px;background:none;border:0;color:#666}
 #payModal .choice{width:100%;padding:16px;border-radius:12px;border:0;font-size:17px;font-weight:900;margin:7px 0;color:#fff;cursor:pointer}
+#payModal .choice:disabled{opacity:.6;cursor:not-allowed}
 </style></head><body>
 <header>MAROTHOLI LES-POT<small>🎵 Discover</small></header>
 <div class="wrap"><div class="card"><h3>🔍 Find Music</h3>
@@ -127,7 +128,7 @@ async function buySong(id,price){
   const box=document.createElement('div');box.id='payModal';
   box.innerHTML="<div class='pm'><h2>Choose Payment</h2><p>M"+(price*10).toFixed(2)+"</p>"
   +"<button class='choice' style='background:#00a859' onclick=\"startBuy('"+id+"','ecocash')\">🟢 EcoCash +266 6...</button>"
-  +"<button class='choice' style='background:#e60000' onclick=\"startBuy('"+id+"','mpesa')\">🔴 M-Pesa +266 5...</button>"
+  +"<button class='choice' style='background:#e60000' disabled title='M-Pesa verification is not connected yet'>🔴 M-Pesa till "+escHtml(window.MPESA_TILL)+" — setup pending</button>"
   +"<button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button></div>";
   document.body.appendChild(box);
 }
@@ -142,19 +143,21 @@ async function startBuy(id,method){
 function showPayModal(data,method){
   const old=document.getElementById('payModal');if(old)old.remove();
   const amount=Number(data.amount_lsl).toFixed(2),ref=data.order_ref,isMpesa=method==='mpesa';
-  const dial=isMpesa?'tel:'+encodeURIComponent('*111#'):'tel:'+encodeURIComponent('*199*4*1*128235*'+String(Number(data.amount_lsl))+'*'+ref+'#');
+  const dial=isMpesa?'tel:'+encodeURIComponent('*111#'):'tel:'+encodeURIComponent(data.ussd||('*199*4*1*'+window.MERCHANT_CODE+'*'+amount+'*'+ref+'#'));
   const box=document.createElement('div');box.id='payModal';
   box.innerHTML="<div class='pm'><h2>Pay "+(isMpesa?'M-Pesa':'EcoCash')+"</h2><p>"+escHtml(data.song_title||'')+"</p>"
-  +"<div class='box'>Merchant: <b>"+(isMpesa?'656877':'Marotholi Lespot MSU')+"</b><br>Amount: <b>M"+amount+"</b><br>Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div>"
+  +"<div class='box'>Merchant: <b>"+(isMpesa?escHtml(data.merchant_code||window.MPESA_TILL):escHtml(data.merchant_name||'Marotholi Lespot MSU'))+"</b><br>Amount: <b>M"+amount+"</b><br>Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div>"
   +"<a class='dial"+(isMpesa?' mpesa':'')+"' href='"+dial+"'>📞 TAP TO PAY M"+amount+"</a>"
-  +(isMpesa?"<p><b>*111# → Pay Merchant → 656877 → M"+amount+" → Ref "+ref+" → PIN</b></p>":"<p><b>Tap → Dial → PIN → 1 Confirm</b></p>")
+  +(isMpesa?"<p><b>*111# → M-Pesa → Pay Merchant → "+window.MPESA_TILL+" → M"+amount+" → Ref "+ref+" → PIN</b></p>":"<p><b>Tap → Dial → PIN → 1 Confirm</b></p>")
   +"<button class='paid' id='paidBtn'>✅ I've Paid</button><button class='close' onclick=\"document.getElementById('payModal').remove()\">Close</button><p id='payStatus'></p></div>";
   document.body.appendChild(box);
   document.getElementById('paidBtn').onclick=async()=>{
     const el=document.getElementById('payStatus');el.textContent='Checking...';
-    const s=await checkGrindOrder(data.order_id);
-    if(s.status==='paid'){box.remove();alert('Unlocked!');location.href='library.html';}
-    else el.textContent='Not yet. '+(s.status||'pending');
+    try{
+      const s=await checkGrindOrder(data.order_id);
+      if(s.status==='paid'){box.remove();alert('Unlocked!');location.href='library.html';}
+      else el.textContent='Payment not confirmed yet. Wait for the EcoCash confirmation SMS, then check again.';
+    }catch(error){el.textContent=error.message;}
   };
 }
 document.addEventListener('DOMContentLoaded',async()=>{

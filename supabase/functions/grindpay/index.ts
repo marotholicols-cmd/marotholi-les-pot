@@ -199,7 +199,14 @@ serve(async (req) => {
     const songId = String(body.song_id || "");
     const payer = normalizePhone(String(body.payer_phone || body.phone_number || ""));
     const paymentMethod = String(body.payment_method || "ecocash").toLowerCase();
-    if (!["ecocash", "mpesa"].includes(paymentMethod)) {
+    if (paymentMethod === "mpesa") {
+      return json(
+        { error: "M-Pesa checkout is not enabled until merchant payment verification is connected." },
+        503,
+        origin,
+      );
+    }
+    if (paymentMethod !== "ecocash") {
       return json({ error: "Invalid payment method" }, 400, origin);
     }
     if (!songId) return json({ error: "song_id required" }, 400, origin);

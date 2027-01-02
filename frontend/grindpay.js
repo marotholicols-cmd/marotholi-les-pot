@@ -64,12 +64,15 @@ window.createGrindOrder = async function(songId, phone, method){
 
 window.checkGrindOrder = async function(orderId){
   const token = await window.getGrindpayToken();
+  if(!token) throw new Error('Please login again.');
   const r = await fetch(window.GRINDPAY_URL + '/check-status', {
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
     body: JSON.stringify({order_id:orderId})
   });
-  return await r.json().catch(function(){return{};});
+  const data = await r.json().catch(function(){return{};});
+  if(!r.ok) throw new Error(data.error || 'Could not check payment status.');
+  return data;
 };
 
 window.buyWithGrindPay = async function(song, method){
@@ -82,5 +85,5 @@ window.buyWithGrindPay = async function(song, method){
 
 window.payDialLink = function(method, amount, ref){
   if(method === 'mpesa') return 'tel:' + encodeURIComponent('*111#');
-  return 'tel:' + encodeURIComponent('*199*4*1*128235*' + String(Number(amount)) + '*' + ref + '#');
+  return 'tel:' + encodeURIComponent('*199*4*1*' + window.MERCHANT_CODE + '*' + String(Number(amount)) + '*' + ref + '#');
 };
