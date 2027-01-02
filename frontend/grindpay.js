@@ -1,6 +1,6 @@
 // grindpay.js - helper only, buySong lives in index.html - DO NOT define buySong here
 // Marotholi Les-Pot - EcoCash +266 6... + M-Pesa +266 5... - v3
-window.GRINDPAY_URL = "https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay";
+window.GRINDPAY_URL = (window.SUPABASE_URL || "https://mmkxiniybctmgoozaecp.supabase.co") + "/functions/v1/grindpay";
 window.MERCHANT_CODE = "128235";
 window.MPESA_TILL = "656877";
 

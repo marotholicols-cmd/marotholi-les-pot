@@ -16,9 +16,8 @@ import java.nio.charset.StandardCharsets;
 public class SmsReceiver extends BroadcastReceiver {
 
     private static final String TAG = "LesPotSms";
-    // LOCAL BUILD ONLY - never commit real secret. Keep placeholder in GitHub.
-    private static final String BRIDGE_SECRET = "PUT-YOUR-SMS-BRIDGE-SECRET-HERE";
-    private static final String BRIDGE_URL = "https://rljbbcfvhmhhpmlkaxvx.supabase.co/functions/v1/grindpay";
+    private static final String BRIDGE_SECRET = BuildConfig.SMS_BRIDGE_SECRET;
+    private static final String BRIDGE_URL = "https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay/sms-webhook";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -72,7 +71,7 @@ public class SmsReceiver extends BroadcastReceiver {
                 conn.setRequestProperty("Content-Type", "application/json");
                 conn.setRequestProperty("x-bridge-secret", BRIDGE_SECRET);
 
-                String json = "{\"sender\":\"" + escape(sender) + "\",\"body\":\"" + escape(body) + "\"}";
+                String json = "{\"sender\":\"" + escape(sender) + "\",\"message\":\"" + escape(body) + "\"}";
                 byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
                 conn.setFixedLengthStreamingMode(bytes.length);
                 try (OutputStream os = conn.getOutputStream()) {

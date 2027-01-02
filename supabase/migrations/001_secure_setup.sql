@@ -71,9 +71,13 @@ alter table public.purchases enable row level security;
 alter table public.withdrawals enable row level security;
 alter table public.admin_logs enable row level security;
 
+drop policy if exists "own_profile" on public.profiles;
 create policy "own_profile" on public.profiles for all using (auth.uid() = id);
+drop policy if exists "public_songs" on public.songs;
 create policy "public_songs" on public.songs for select using (true);
+drop policy if exists "own_purchases" on public.purchases;
 create policy "own_purchases" on public.purchases for all using (auth.uid() = fan_id);
+drop policy if exists "own_withdrawals" on public.withdrawals;
 create policy "own_withdrawals" on public.withdrawals for all using (auth.uid() = artist_id);
 
 insert into storage.buckets (id, name, public) values ('covers','covers', true) on conflict (id) do nothing;

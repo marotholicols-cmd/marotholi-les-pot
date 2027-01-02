@@ -1,14 +1,25 @@
 apply plugin: 'com.android.application'
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def smsBridgeSecret = localProps.getProperty("SMS_BRIDGE_SECRET", "")
+
 android {
     namespace = "com.lespot.app"
     compileSdk = 36
+    buildFeatures {
+        buildConfig = true
+    }
     defaultConfig {
         applicationId "com.lespot.app"
         minSdkVersion 24
         targetSdkVersion 36
         versionCode 1
         versionName "1.0"
+        buildConfigField "String", "SMS_BRIDGE_SECRET", "\"${smsBridgeSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\""
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

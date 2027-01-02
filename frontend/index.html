@@ -67,7 +67,7 @@ input{width:100%;padding:13px 14px;border-radius:99px;border:1px solid #333;back
 <div class="bottomnav"><a href="index.html" class="active">🏠<br>Home</a><a href="discover.html">🎵<br>Discover</a><a href="library.html">📚<br>Library</a><a href="upload.html">⬆️<br>Upload</a><a href="wallet.html">👛<br>Wallet</a><a href="account.html">👤<br>Account</a></div>
 <script>
 let allSongs=[],ownedIds=[],currentGenre='',searchTimer=null;window.allSongs=allSongs;
-const GRINDPAY_URL="https://mmkxiniybctmgoozaecp.supabase.co/functions/v1/grindpay";
+const GRINDPAY_URL=(window.SUPABASE_URL||"https://mmkxiniybctmgoozaecp.supabase.co")+"/functions/v1/grindpay";
 const MERCHANT_CODE="128235",MPESA_TILL="656877";
 function setGenre(g,btn){currentGenre=g;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));if(btn)btn.classList.add('active');renderHome();}
 function coverFor(s){if(s._coverUrl)return s._coverUrl;try{const c=getCoverUrl(s.cover_url||s.cover_path||'');if(c&&c.indexOf('undefined')===-1)return c;}catch(e){}return'icon.svg';}
@@ -124,7 +124,7 @@ async function startBuy(id,method){
 function showPayModal(data,method){
   const old=document.getElementById('payModal');if(old)old.remove();
   const amount=Number(data.amount_lsl).toFixed(2),ref=data.order_ref,isMpesa=method==='mpesa';
-  const dial=isMpesa?'tel:'+encodeURIComponent('*111#'):'tel:'+encodeURIComponent('*199*4*1*128235*'+String(Number(data.amount_lsl))+'*'+ref+'#');
+  const dial=isMpesa?'tel:'+encodeURIComponent('*111#'):('tel:'+encodeURIComponent(data.ussd||('*199*4*1*'+data.merchant_code+'*'+amount+'*'+ref+'#')));
   const box=document.createElement('div');box.id='payModal';
   box.innerHTML="<div class='pm'><h2>Pay "+(isMpesa?'M-Pesa':'EcoCash')+"</h2><p>"+escHtml(data.song_title||'')+"</p>"
   +"<div class='box'>Merchant: <b>"+(isMpesa?'656877':'Marotholi Lespot MSU')+"</b><br>Amount: <b>M"+amount+"</b><br>Order: <b>"+ref+"</b> <button onclick=\"copyGrindText('"+ref+"',this)\">Copy</button></div>"
