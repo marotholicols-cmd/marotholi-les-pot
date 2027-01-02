@@ -152,67 +152,22 @@ async function unlockOrder(order: any, txId: string, rawSms: string) {
     p_tx_id: txId,
     p_raw_sms: rawSms,
   });
-
-  let unlocked = true;
-  if (!error) {
-    const result = Array.isArray(data) ? data[0] : data;
-    unlocked = !!result && result.status === "unlocked";
+  if (error) {
+    console.error("ORDER UNLOCK RPC FAIL", error);
+    throw new Error("Order unlock transaction failed");
   }
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result || result.status !== "unlocked") return null;
 
-  if (error || !unlocked) {
-    console.error("UNLOCK RPC FALLBACK", error || "RPC returned no unlock");
-    const nowIso = new Date().toISOString();
-    const { data: paid, error: updateError } = await admin
-      .from("orders")
-      .update({ status: "paid", tx_id: txId, raw_sms: rawSms, paid_at: nowIso })
-      .eq("id", order.id)
-      .eq("status", "pending")
-      .select()
-      .single();
-    if (updateError || !paid) return null;
-
-    const libraryResult = await admin
-      .from("user_library")
-      .upsert(
-        { user_id: paid.user_id, song_id: paid.song_id, order_id: paid.id },
-        { onConflict: "user_id,song_id" },
-      );
-    if (libraryResult.error) console.error("LIBRARY UNLOCK FAIL", libraryResult.error);
-
-    const gross = Number(paid.amount_lsl);
-    const artistShare = Math.round(gross * 0.63 * 100) / 100;
-    const platformShare = Math.round(gross * 0.23 * 100) / 100;
-    const feesShare = Math.round((gross - artistShare - platformShare) * 100) / 100;
-    const { data: song } = await admin
-      .from("songs")
-      .select("artist_id")
-      .eq("id", paid.song_id)
-      .single();
-    if (song?.artist_id) {
-      const earningResult = await admin
-        .from("artist_earnings")
-        .insert({
-          artist_id: song.artist_id,
-          song_id: paid.song_id,
-          order_id: paid.id,
-          gross_lsl: gross,
-          artist_share: artistShare,
-          platform_share: platformShare,
-          fees_share: feesShare,
-          status: "available",
-        });
-      if (earningResult.error && !String(earningResult.error.message).includes("duplicate")) {
-        console.error("EARNINGS INSERT FAIL", earningResult.error);
-      }
-    }
-    unlocked = true;
-  }
-
-  const { data: paid } = await admin
+  const { data: paid, error: readError } = await admin
     .from("orders")
     .select("*")
     .eq("id", order.id)
     .single();
+  if (readError) {
+    console.error("UNLOCKED ORDER READ FAIL", readError);
+    throw new Error("Could not read unlocked order");
+  }
   if (paid) await notifyUnlock(paid);
   return paid;
 }
@@ -445,7 +400,13 @@ serve(async (req) => {
       return json({ status: "ambiguous" }, 200, origin);
     }
 
-    const paid = await unlockOrder(candidates[0], txId, message);
+    let paid;
+    try {
+      paid = await unlockOrder(candidates[0], txId, message);
+    } catch (error) {
+      console.error("SMS ORDER UNLOCK FAIL", error);
+      return json({ error: "Could not complete payment unlock" }, 500, origin);
+    }
     if (!paid) {
       if (logId) {
         await admin.from("sms_audit_logs").update({ parse_status: "already_processed" }).eq("id", logId);
@@ -494,7 +455,13 @@ serve(async (req) => {
     if (data.currency != null && String(data.currency).toUpperCase() !== "LSL") {
       return json({ error: "Currency mismatch" }, 400, origin);
     }
-    const paid = await unlockOrder(order, `FLW-${txId || txRef}`, JSON.stringify(payload).slice(0, 2000));
+    let paid;
+    try {
+      paid = await unlockOrder(order, `FLW-${txId || txRef}`, JSON.stringify(payload).slice(0, 2000));
+    } catch (error) {
+      console.error("FLUTTERWAVE ORDER UNLOCK FAIL", error);
+      return json({ error: "Could not complete payment unlock" }, 500, origin);
+    }
     if (!paid) return json({ status: "already_processed" }, 200, origin);
     return json({ status: "unlocked", order_ref: order.order_ref }, 200, origin);
   }
@@ -517,50 +484,11 @@ serve(async (req) => {
       p_artist_id: user.id,
       p_phone_econet: phone,
     });
-    let result = Array.isArray(data) ? data[0] : data;
     if (error) {
-      const { data: pend } = await admin
-        .from("withdrawal_requests")
-        .select("id")
-        .eq("artist_id", user.id)
-        .in("status", ["requested", "approved", "processing"])
-        .maybeSingle();
-      if (pend) {
-        result = { status: "pending_exists" };
-      } else {
-        const { data: rows } = await admin
-          .from("artist_earnings")
-          .select("artist_share")
-          .eq("artist_id", user.id)
-          .eq("status", "available");
-        const available = (rows || []).reduce(
-          (sum: number, row: any) => sum + Number(row.artist_share),
-          0,
-        );
-        if (available < MIN_WITHDRAWAL) {
-          result = { status: "minimum_not_met", available };
-        } else {
-          const amount = Math.round(available * 100) / 100;
-          const { data: withdrawal, error: withdrawalError } = await admin
-            .from("withdrawal_requests")
-            .insert({
-              artist_id: user.id,
-              amount_lsl: amount,
-              phone_econet: phone,
-              status: "requested",
-            })
-            .select()
-            .single();
-          if (withdrawalError) return json({ error: "Could not request withdrawal" }, 500, origin);
-          await admin
-            .from("artist_earnings")
-            .update({ status: "pending_payout" })
-            .eq("artist_id", user.id)
-            .eq("status", "available");
-          result = { status: "requested", ...withdrawal };
-        }
-      }
+      console.error("WITHDRAWAL RPC FAIL", error);
+      return json({ error: "Could not request withdrawal" }, 500, origin);
     }
+    const result = Array.isArray(data) ? data[0] : data;
     if (!result) return json({ error: "Could not request withdrawal" }, 500, origin);
     if (result.status === "minimum_not_met") {
       return json(
