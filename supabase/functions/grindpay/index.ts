@@ -13,6 +13,10 @@ const FLW_SECRET = Deno.env.get("FLUTTERWAVE_SECRET_HASH") || "";
 const MIN_WITHDRAWAL = 35;
 const ALLOWED = [
   "https://marotholigrinders.com",
+  "http://localhost",
+  "https://localhost",
+  "capacitor://localhost",
+  "ionic://localhost",
   "http://localhost:5173",
   "http://localhost:3000",
   "http://localhost:8000",
